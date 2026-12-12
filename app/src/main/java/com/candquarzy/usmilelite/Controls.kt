@@ -139,7 +139,7 @@ internal fun PowerControl(
     modifier: Modifier, label: String, value: Int, arc: Boolean,
     display: String = value.toString(), maxValue: Int = 100, onChange: (Int) -> Unit,
 ) {
-    val fraction = value.toFloat() / maxValue
+    val fraction = if (maxValue == 0) .5f else value.toFloat() / maxValue
     val active = MaterialTheme.colorScheme.primary
     val latest by rememberUpdatedState(onChange)
     Column(modifier.background(active.copy(.07f), RoundedCornerShape(24.dp)).padding(vertical = 14.dp),
@@ -149,9 +149,12 @@ internal fun PowerControl(
         Canvas(Modifier.fillMaxWidth().height(142.dp).semantics {
             contentDescription = label
             stateDescription = display
-            progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..maxValue.toFloat(), maxValue - 1)
-            setProgress { latest(it.roundToInt().coerceIn(0, maxValue)); true }
+            if (maxValue > 0) {
+                progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..maxValue.toFloat(), maxValue - 1)
+                setProgress { latest(it.roundToInt().coerceIn(0, maxValue)); true }
+            } else disabled()
         }.pointerInput(arc, maxValue) {
+            if (maxValue == 0) return@pointerInput
             val inset = 18.dp.toPx()
             fun update(point: Offset, bounds: IntSize) {
                 val percent = dialValue(arc, point.x, point.y, bounds.width.toFloat(), bounds.height.toFloat(), inset)
@@ -199,7 +202,9 @@ internal fun PowerControl(
                 handle(thumb)
             }
         }
-        Row {
+        if (maxValue == 0) {
+            Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) { Text("固定") }
+        } else Row {
             TextButton(onClick = { onChange(value - 1) }, enabled = value > 0,
                 modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { Text("−", fontSize = 24.sp) }
             TextButton(onClick = { onChange(value + 1) }, enabled = value < maxValue,

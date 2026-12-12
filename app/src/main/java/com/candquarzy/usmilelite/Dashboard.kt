@@ -88,7 +88,8 @@ fun Dashboard(
             }
             if (searching) Devices(screen, scan, connection::connect)
             if (live != null) {
-                LiveControls(live, screen.syncing, connection, onDuration = { sheet = Sheet.Duration })
+                LiveControls(live, screen.syncing, connection,
+                    onDuration = { sheet = Sheet.Duration }, onTune = { sheet = Sheet.Tune })
             } else if (connected) {
                 Panel {
                     Label("只读连接")
@@ -115,7 +116,14 @@ fun Dashboard(
     val open = sheet ?: return
     DetailSheet(open, onClose = { sheet = null }) {
         when (open) {
-            Sheet.Tune -> TuningEditor(tuning) { tuning = it }
+            Sheet.Tune -> when {
+                live?.tuning != null -> LiveTuningEditor(live.mode, live.tuning) { side, power ->
+                    connection.setPower(live.mode, side, power)
+                    sheet = null
+                }
+                preview -> TuningEditor(tuning) { tuning = it }
+                else -> Text("请重新连接牙刷。")
+            }
             Sheet.Duration -> DurationEditor(live?.duration ?: duration, live != null) {
                 if (live != null) connection.setDuration(it) else duration = it
                 sheet = null

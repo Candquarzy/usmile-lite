@@ -17,7 +17,10 @@ private fun DevicePower.plot() = Power((sweep * 5).toInt().coerceIn(0, 100),
     (vibration * 6).toInt().coerceIn(0, 100))
 
 @Composable
-fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnection, onDuration: () -> Unit) {
+fun LiveControls(
+    actual: BrushSettings, busy: Boolean, connection: BrushConnection,
+    onDuration: () -> Unit, onTune: () -> Unit,
+) {
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label("清洁模式", Modifier.weight(1f))
@@ -46,7 +49,13 @@ fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnecti
                 }
                 PowerMap(tuning.outside.plot(), tuning.bite.plot(), Modifier.fillMaxWidth(.36f).aspectRatio(1.18f))
             }
-        }
+            FilledTonalButton(onClick = onTune, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Glyph(Symbol.Tune, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("自定义调节")
+            }
+        } ?: Text("未读取到此模式的牙面参数，暂时无法调节力度。")
     }
     Panel {
         OptionRow(Symbol.Timer, "刷牙时长", Modifier.clickable(enabled = !busy, onClick = onDuration)) {
@@ -70,6 +79,44 @@ fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnecti
             )) {
                 Switch(enabled, onCheckedChange = null, enabled = !busy)
             }
+        }
+    }
+}
+
+@Composable
+internal fun LiveTuningEditor(mode: Mode, tuning: DeviceTuning, sync: (Side, DevicePower) -> Unit) {
+    var side by remember { mutableStateOf(Side.Bite) }
+    val original = tuning[side]
+    val options = Calibration.options(side)
+    var draft by remember(mode, tuning, side) { mutableStateOf(original) }
+    val changed = draft != original
+    Label("${mode.label}清洁  ·  扫动 ${original.sweep}  /  振动 ${original.vibration}")
+    Choices(Side.entries.map { it.label }, side.ordinal, enabled = !changed) { side = Side.entries[it] }
+    if (original !in options) {
+        Text("尚未验证此牙面的当前组合，已保留牙刷原值。")
+        return
+    }
+    val sweeps = options.map { it.sweep }.distinct()
+    val vibrations = options.filter { it.sweep == draft.sweep }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PowerControl(Modifier.weight(1.5f), "扫动力度", sweeps.indexOf(draft.sweep),
+            arc = true, display = draft.sweep.toString(), maxValue = sweeps.lastIndex) {
+            draft = Calibration.changeSweep(side, draft, sweeps[it])
+        }
+        PowerControl(Modifier.weight(1f), "振动力度", vibrations.indexOf(draft),
+            arc = false, display = draft.vibration.toString(), maxValue = vibrations.lastIndex) {
+            draft = vibrations[it]
+        }
+    }
+    Text("仅提供实机记录的组合。调节扫动时，振动会匹配最接近的可用值。同步只更改当前牙面。",
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TextButton(onClick = { draft = original }, enabled = changed, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("撤销调整")
+        }
+        Button(onClick = { sync(side, draft) }, enabled = changed,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp), shapes = ButtonDefaults.shapes()) {
+            Text("同步到牙刷")
         }
     }
 }
