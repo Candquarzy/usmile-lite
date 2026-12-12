@@ -28,6 +28,8 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
     private var current by mutable::value
     private var scanCallback: ScanCallback? = null
     private var scanner: BluetoothLeScanner? = null
+    private var gatt: BluetoothGatt? = null
+    private val pending = ArrayDeque<BluetoothGattCharacteristic>()
     private var timeout: Runnable? = null
 
     private fun deadline(seconds: Long, action: () -> Unit) {
@@ -101,9 +103,89 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         else current = current.copy(phase = Phase.Selection)
     }
 
+    fun connect(item: Nearby) = guarded {
+        if (current.devices.none { it.address == item.address }) return@guarded
+        stopScan()
+        current = Screen(phase = Phase.Connecting, selected = item)
+        gatt = adapter?.getRemoteDevice(item.address)
+            ?.connectGatt(app, false, callbacks, BluetoothDevice.TRANSPORT_LE)
+            ?: return@guarded reset("无法连接，请检查手机蓝牙。")
+        deadline(15) { reset("连接超时，请靠近牙刷并断开其他 App。") }
+    }
+
+    private fun event(client: BluetoothGatt, block: () -> Unit) {
+        main.post { if (client === gatt) guarded(block) }
+    }
+
+    private val callbacks = object : BluetoothGattCallback() {
+        override fun onConnectionStateChange(client: BluetoothGatt, status: Int, newState: Int) =
+            event(client) {
+                when {
+                    status != BluetoothGatt.GATT_SUCCESS -> reset("连接异常（$status），请重新连接。")
+                    newState == BluetoothProfile.STATE_DISCONNECTED -> reset("设备已断开。")
+                    newState == BluetoothProfile.STATE_CONNECTED -> {
+                        current = current.copy(phase = Phase.Reading)
+                        if (!client.discoverServices()) reset("无法获取蓝牙服务。")
+                        else deadline(10) { reset("读取服务超时，请重新连接。") }
+                    }
+                }
+            }
+
+        override fun onServicesDiscovered(client: BluetoothGatt, status: Int) = event(client) {
+            if (status != BluetoothGatt.GATT_SUCCESS) return@event reset("读取服务失败（$status）。")
+            val services = client.services.joinToString("\n") { service ->
+                service.uuid.toString() + service.characteristics.joinToString("") {
+                    "\n  ${it.uuid}  属性 0x${it.properties.toString(16)}"
+                }
+            }
+            current = current.copy(services = services)
+            pending.clear()
+            for ((service, field) in standardReads) {
+                val ch = client.getService(service)?.getCharacteristic(field) ?: continue
+                if (ch.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0) pending.add(ch)
+            }
+            readNext(client)
+        }
+
+        @Deprecated("Compatibility callback for Android 8–12")
+        @Suppress("DEPRECATION")
+        override fun onCharacteristicRead(client: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            if (Build.VERSION.SDK_INT < 33) onCharacteristicRead(client, ch, ch.value?.clone() ?: byteArrayOf(), status)
+        }
+
+        override fun onCharacteristicRead(
+            client: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray, status: Int,
+        ) = event(client) {
+            if (pending.firstOrNull() !== ch) return@event
+            pending.removeFirst()
+            if (status == BluetoothGatt.GATT_SUCCESS) current = current.copy(info = current.info.decode(ch.uuid, value))
+            readNext(client)
+        }
+    }
+
+    private fun readNext(client: BluetoothGatt) {
+        cancelDeadline()
+        while (pending.isNotEmpty()) {
+            if (client.readCharacteristic(pending.first())) {
+                deadline(6) {
+                    pending.clear()
+                    current = current.copy(phase = Phase.Connected, note = "部分设备信息读取超时。")
+                }
+                return
+            }
+            pending.removeFirst()
+        }
+        current = current.copy(phase = Phase.Connected)
+    }
+
     fun reset(note: String? = null) {
         stopScan()
         cancelDeadline()
+        pending.clear()
+        val previous = gatt
+        gatt = null
+        runCatching { previous?.disconnect() }
+        runCatching { previous?.close() }
         current = Screen(note = note)
     }
 

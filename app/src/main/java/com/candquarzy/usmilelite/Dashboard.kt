@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun Dashboard(
     screen: Screen, connection: BrushConnection, denied: Boolean,
-    scan: () -> Unit, settings: () -> Unit,
+    scan: () -> Unit, settings: () -> Unit, copy: () -> Unit,
 ) {
     Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Text("我的牙刷", style = MaterialTheme.typography.headlineMedium)
@@ -29,7 +29,15 @@ fun Dashboard(
             if (denied) TextButton(onClick = settings) { Text("打开应用设置") }
         } else {
             Button(onClick = { connection.reset() }) { Text("取消") }
-            Devices(screen, scan)
+            when (screen.phase) {
+                Phase.Scanning, Phase.Selection -> Devices(screen, scan, connection::connect)
+                Phase.Connected -> {
+                    Text("已连接 · 只读")
+                    Text(screen.info.battery?.let { "电量 $it%" } ?: "电量未知")
+                    TextButton(onClick = copy) { Text("复制设备信息") }
+                }
+                else -> LinearProgressIndicator()
+            }
         }
         screen.note?.let { Text(it) }
     }

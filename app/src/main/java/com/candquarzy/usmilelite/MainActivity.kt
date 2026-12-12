@@ -69,6 +69,13 @@ class MainActivity : ComponentActivity() {
                         settings = {
                             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                         },
+                        copy = {
+                            getSystemService(ClipboardManager::class.java)
+                                .setPrimaryClip(ClipData.newPlainText("设备信息", screen.report()))
+                            if (android.os.Build.VERSION.SDK_INT < 33) {
+                                Toast.makeText(this, "已复制型号、固件与服务信息", Toast.LENGTH_SHORT).show()
+                            }
+                        },
                     )
                 }
             }
@@ -84,19 +91,20 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-internal fun Devices(screen: Screen, scan: () -> Unit) {
+internal fun Devices(screen: Screen, scan: () -> Unit, connect: (Nearby) -> Unit) {
     var showAll by remember { mutableStateOf(false) }
     val choices = screen.devices.filter { showAll || it.suggested }
     Text("请选择自己的牙刷", style = MaterialTheme.typography.titleMedium)
     if (choices.isEmpty()) Text("未找到匹配名称。可查看全部设备，或关闭官方 App 后重试。")
     for (item in choices) {
-        Surface(shape = RoundedCornerShape(20.dp),
+        Surface(onClick = { connect(item) }, shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
                     Text("地址末尾 ${item.address.takeLast(5)}  ·  ${item.signal} dBm", fontSize = 13.sp)
                 }
+                Text("连接", color = MaterialTheme.colorScheme.primary)
             }
         }
     }
