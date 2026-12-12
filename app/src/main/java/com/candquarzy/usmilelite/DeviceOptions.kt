@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun DeviceOptions(
-    duration: Int, left: Boolean, travel: Boolean,
+    duration: Int, left: Boolean, travel: Boolean, fresh: Boolean,
     onSelect: (Sheet) -> Unit, onHand: (Boolean) -> Unit, onTravel: (Boolean) -> Unit,
 ) {
     Panel {
@@ -43,7 +43,8 @@ fun DeviceOptions(
         Metric(Modifier.weight(1f), Symbol.Chart, "刷牙报告", "92 分", "2:50  ·  覆盖 96%", false) {
             onSelect(Sheet.Report)
         }
-
+        Metric(Modifier.weight(1f), Symbol.Brush, "刷头状态", if (fresh) "100%" else "78%",
+            if (fresh) "已使用 0 天" else "已使用 20 天", true) { onSelect(Sheet.Head) }
     }
     Text("预览仅在本机演示，不会写入牙刷。", Modifier.padding(horizontal = 6.dp),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -110,4 +111,12 @@ fun ReportDetail() {
     Label("刷牙时长　2 分 50 秒")
     Label("覆盖范围　96%")
     LinearProgressIndicator(progress = { .96f }, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+fun HeadDetail(fresh: Boolean, onReset: () -> Unit) {
+    Text("刷头示例数据，未读取真实使用记录。")
+    Label(if (fresh) "已使用 0 天　·　清洁力 100%" else "已使用 20 天　·　清洁力 78%")
+    LinearProgressIndicator(progress = { if (fresh) 1f else .78f }, modifier = Modifier.fillMaxWidth())
+    OutlinedButton(onClick = onReset, enabled = !fresh) { Text("模拟更换刷头") }
 }
