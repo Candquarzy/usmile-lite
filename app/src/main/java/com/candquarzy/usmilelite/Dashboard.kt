@@ -32,6 +32,7 @@ fun Dashboard(
     var tuning by rememberSaveable(stateSaver = tuningSaver) { mutableStateOf(Tuning()) }
     var duration by rememberSaveable { mutableIntStateOf(180) }
     var left by rememberSaveable { mutableStateOf(true) }
+    var travel by rememberSaveable { mutableStateOf(false) }
     val phase = screen.phase
     val preview = phase == Phase.Idle
     val searching = phase == Phase.Scanning || phase == Phase.Selection
@@ -81,8 +82,8 @@ fun Dashboard(
                 searching -> Devices(screen, scan, connection::connect)
                 preview -> {
                     ModePanel(tuning, { tuning = tuning.copy(mode = it) }, { sheet = Sheet.Tune })
-                    DeviceOptions(duration, left,
-                        onSelect = { sheet = it }, onHand = { left = it })
+                    DeviceOptions(duration, left, travel,
+                        onSelect = { sheet = it }, onHand = { left = it }, onTravel = { travel = it })
                 }
                 connected -> {
                     Panel {

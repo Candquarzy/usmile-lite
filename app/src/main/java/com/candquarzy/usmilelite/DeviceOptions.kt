@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun DeviceOptions(
-    duration: Int, left: Boolean,
-    onSelect: (Sheet) -> Unit, onHand: (Boolean) -> Unit,
+    duration: Int, left: Boolean, travel: Boolean,
+    onSelect: (Sheet) -> Unit, onHand: (Boolean) -> Unit, onTravel: (Boolean) -> Unit,
 ) {
     Panel {
         OptionRow(Symbol.Timer, "刷牙时长", Modifier.clickable { onSelect(Sheet.Duration) }) {
@@ -33,7 +33,11 @@ fun DeviceOptions(
                 Choices(listOf("左", "右"), if (left) 0 else 1) { onHand(it == 0) }
             }
         }
-
+        DividerLine()
+        OptionRow(Symbol.Plane, "旅行模式",
+            Modifier.toggleable(travel, role = Role.Switch, onValueChange = onTravel)) {
+            Switch(travel, onCheckedChange = null)
+        }
     }
     Text("预览仅在本机演示，不会写入牙刷。", Modifier.padding(horizontal = 6.dp),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
