@@ -62,7 +62,7 @@ fun Label(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Choices(labels: List<String>, selected: Int, select: (Int) -> Unit) {
+fun Choices(labels: List<String>, selected: Int, enabled: Boolean = true, select: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         labels.forEachIndexed { index, label ->
@@ -71,7 +71,7 @@ fun Choices(labels: List<String>, selected: Int, select: (Int) -> Unit) {
             val left = if (active || index == 0) 28.dp else 8.dp
             val right = if (active || index == labels.lastIndex) 28.dp else 8.dp
             Surface(
-                selected = active, onClick = { select(index) }, color = color,
+                selected = active, enabled = enabled, onClick = { select(index) }, color = color,
                 contentColor = if (active) colors.onPrimary else colors.onPrimaryContainer,
                 modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
                 shape = RoundedCornerShape(left, right, right, left),

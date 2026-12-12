@@ -249,14 +249,45 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         cancelDeadline()
         link?.close()
         link = null
-        current = current.copy(phase = Phase.Connected, note = reason, actual = null)
+        current = current.copy(phase = Phase.Connected, note = reason, actual = null, syncing = false)
     }
 
-    private fun readDevice() {
+    private fun readDevice(verify: ((BrushSettings) -> Boolean)? = null) {
         link?.exchange(P20Protocol.readSettings) { response ->
             val settings = BrushSettings.parse(response)
             if (settings == null) unavailable("设备设置的格式暂不支持。")
-            else current = current.copy(phase = Phase.Connected, actual = settings)
+            else publish(settings, verify)
+        }
+    }
+
+    private fun publish(settings: BrushSettings, verify: ((BrushSettings) -> Boolean)?) {
+        val note = when {
+            verify == null -> null
+            verify(settings) -> "设置已同步"
+            else -> "牙刷返回的设置与请求不同，已显示实际值。"
+        }
+        current = current.copy(phase = Phase.Connected, actual = settings, syncing = false, note = note)
+    }
+
+    fun refresh() = guarded {
+        if (current.actual == null || current.syncing || link == null) return@guarded
+        current = current.copy(syncing = true, note = null)
+        readDevice()
+    }
+
+    private fun applySetting(message: ByteArray, verify: (BrushSettings) -> Boolean) = guarded {
+        val active = link ?: return@guarded
+        if (current.phase != Phase.Connected || current.actual == null || current.syncing) return@guarded
+        current = current.copy(syncing = true, note = null)
+        active.exchange(message) { receipt ->
+            if (!receipt.contentEquals(message)) unavailable("设备未确认此次设置，请重新连接检查。")
+            else readDevice(verify)
+        }
+    }
+
+    fun selectMode(mode: Mode) {
+        if (current.actual?.mode != mode) {
+            applySetting(BrushCommands.mode(mode)) { it.mode == mode }
         }
     }
 

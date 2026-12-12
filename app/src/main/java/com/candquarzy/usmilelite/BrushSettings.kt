@@ -1,5 +1,17 @@
 package com.candquarzy.usmilelite
 
+internal val Mode.wireId get() = when (this) {
+    Mode.Gentle -> 3
+    Mode.Daily -> 1
+    Mode.Strong -> 2
+}
+
+internal object BrushCommands {
+    private fun setting(entry: ByteArray) = P20Protocol.message(7, P20Protocol.group(2, entry))
+
+    fun mode(mode: Mode) = setting(P20Protocol.uint(1, 2) + P20Protocol.uint(3, mode.wireId))
+}
+
 data class BrushSettings(val mode: Mode, val duration: Int, val battery: Int?) {
     companion object {
         fun parse(response: ByteArray): BrushSettings? = runCatching {

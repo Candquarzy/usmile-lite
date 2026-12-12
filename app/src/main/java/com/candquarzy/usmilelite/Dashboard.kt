@@ -40,7 +40,8 @@ fun Dashboard(
     val searching = phase == Phase.Scanning || phase == Phase.Selection
     val connected = phase == Phase.Connected
     var expandPreview by rememberSaveable(phase) { mutableStateOf(false) }
-    val preview = offline || (connected && expandPreview)
+    val live = screen.actual
+    val preview = offline || (connected && live == null && expandPreview)
     val colors = MaterialTheme.colorScheme
     val scroll = rememberScrollState()
     LaunchedEffect(phase) {
@@ -66,6 +67,7 @@ fun Dashboard(
                 ) {
                     Text(when {
                         preview -> "本地预览"
+                        live != null -> if (screen.syncing) "同步中" else "设备控制"
                         connected -> "只读连接"
                         searching -> "附近设备"
                         else -> "正在连接"
@@ -85,13 +87,12 @@ fun Dashboard(
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (searching) Devices(screen, scan, connection::connect)
-            if (connected) {
+            if (live != null) {
+                LiveControls(live, screen.syncing, connection)
+            } else if (connected) {
                 Panel {
                     Label("只读连接")
-                    val actual = screen.actual
-                    if (actual != null) {
-                        Text("${actual.mode.label}清洁  ·  ${durationLabel(actual.duration)}")
-                    } else Text("暂不支持写入牙刷。预览中的调节只在手机上生效。")
+                    Text("这台设备暂时只能读取标准信息。预览调节只在手机上生效。")
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { sheet = Sheet.Device }) { Text("查看蓝牙服务") }
                         Spacer(Modifier.weight(1f))
