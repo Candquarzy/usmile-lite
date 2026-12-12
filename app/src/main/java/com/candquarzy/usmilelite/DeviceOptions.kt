@@ -46,6 +46,7 @@ fun DeviceOptions(
         Metric(Modifier.weight(1f), Symbol.Brush, "刷头状态", if (fresh) "100%" else "78%",
             if (fresh) "已使用 0 天" else "已使用 20 天", true) { onSelect(Sheet.Head) }
     }
+    DeviceLinks(true, onSelect)
     Text("预览仅在本机演示，不会写入牙刷。", Modifier.padding(horizontal = 6.dp),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -62,6 +63,20 @@ private fun OptionRow(
         Spacer(Modifier.width(12.dp))
         Label(label, Modifier.weight(1f))
         action()
+    }
+}
+
+@Composable
+fun DeviceLinks(preview: Boolean, onSelect: (Sheet) -> Unit) {
+    Panel {
+        val items = buildList {
+            add(Symbol.Info to Sheet.Device)
+            add(Symbol.Book to Sheet.Guide)
+        }
+        items.forEachIndexed { index, (symbol, sheet) ->
+            if (index > 0) DividerLine()
+            OptionRow(symbol, sheet.label, Modifier.clickable { onSelect(sheet) }) { Glyph(Symbol.Arrow) }
+        }
     }
 }
 
