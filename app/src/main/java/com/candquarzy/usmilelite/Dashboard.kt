@@ -17,11 +17,14 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+private val tuningSaver = Saver<Tuning, IntArray>({ it.encode() }, { Tuning.decode(it) })
+
 @Composable
 fun Dashboard(
     screen: Screen, connection: BrushConnection, denied: Boolean,
     scan: () -> Unit, settings: () -> Unit, copy: () -> Unit,
 ) {
+    var tuning by rememberSaveable(stateSaver = tuningSaver) { mutableStateOf(Tuning()) }
     val phase = screen.phase
     val preview = phase == Phase.Idle
     val searching = phase == Phase.Scanning || phase == Phase.Selection
@@ -68,6 +71,7 @@ fun Dashboard(
             }
             when {
                 searching -> Devices(screen, scan, connection::connect)
+                preview -> ModePanel(tuning) { tuning = tuning.copy(mode = it) }
                 connected -> {
                     Panel {
                         Label("只读连接")
