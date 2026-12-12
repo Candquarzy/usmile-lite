@@ -88,7 +88,10 @@ fun Dashboard(
             if (connected) {
                 Panel {
                     Label("只读连接")
-                    Text("暂不支持写入牙刷。预览中的调节只在手机上生效。")
+                    val actual = screen.actual
+                    if (actual != null) {
+                        Text("${actual.mode.label}清洁  ·  ${durationLabel(actual.duration)}")
+                    } else Text("暂不支持写入牙刷。预览中的调节只在手机上生效。")
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { sheet = Sheet.Device }) { Text("查看蓝牙服务") }
                         Spacer(Modifier.weight(1f))

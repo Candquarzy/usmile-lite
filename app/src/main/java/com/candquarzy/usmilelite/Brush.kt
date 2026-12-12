@@ -57,6 +57,7 @@ data class Screen(
     val devices: List<Nearby> = emptyList(),
     val selected: Nearby? = null,
     val info: BrushInfo = BrushInfo(),
+    val actual: BrushSettings? = null,
     val fields: Map<UUID, ReadStatus> = emptyMap(),
     val services: String = "",
     val note: String? = null,

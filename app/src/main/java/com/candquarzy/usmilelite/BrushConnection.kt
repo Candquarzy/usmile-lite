@@ -29,6 +29,7 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
     private var scanCallback: ScanCallback? = null
     private var scanner: BluetoothLeScanner? = null
     private var gatt: BluetoothGatt? = null
+    private var link: P20Link? = null
     private val pending = ArrayDeque<BluetoothGattCharacteristic>()
     private var timeout: Runnable? = null
 
@@ -140,6 +141,14 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
                 }
             }
 
+        override fun onMtuChanged(client: BluetoothGatt, mtu: Int, status: Int) = event(client) {
+            val p20 = link ?: return@event
+            if (current.phase != Phase.Reading) return@event
+            cancelDeadline()
+            if (status != BluetoothGatt.GATT_SUCCESS || mtu < 64) return@event unavailable("蓝牙传输长度不足。")
+            p20.subscribe { readDevice() }
+        }
+
         override fun onServicesDiscovered(client: BluetoothGatt, status: Int) = event(client) {
             if (status != BluetoothGatt.GATT_SUCCESS) return@event reset("读取服务失败（$status）。")
             val services = client.services.joinToString("\n") { service ->
@@ -162,6 +171,24 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
             current = current.copy(services = services, fields = fields)
             readNext(client)
         }
+
+        override fun onDescriptorWrite(client: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) =
+            event(client) { link?.subscribed(descriptor, status) }
+
+        override fun onCharacteristicWrite(client: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) =
+            event(client) { link?.written(ch, status) }
+
+        @Deprecated("Compatibility callback for Android 8–12")
+        @Suppress("DEPRECATION")
+        override fun onCharacteristicChanged(client: BluetoothGatt, ch: BluetoothGattCharacteristic) {
+            if (Build.VERSION.SDK_INT < 33) {
+                val bytes = ch.value?.clone() ?: return
+                event(client) { link?.notified(ch, bytes) }
+            }
+        }
+
+        override fun onCharacteristicChanged(client: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) =
+            event(client) { link?.notified(ch, value) }
 
         @Deprecated("Compatibility callback for Android 8–12")
         @Suppress("DEPRECATION")
@@ -203,13 +230,42 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
                 else -> false
             }
         }.mapValues { (_, status) -> if (status == ReadStatus.Pending) ReadStatus.Failed else status }
-        current = current.copy(phase = Phase.Connected, fields = fields, note = note)
+        current = current.copy(fields = fields, note = note)
+        val client = gatt ?: return
+        val p20 = if (note == null) {
+            P20Link.find(client, current.selected?.name.orEmpty(), ::unavailable)
+        } else null
+        if (p20 == null) {
+            current = current.copy(phase = Phase.Connected)
+            return
+        }
+        link = p20
+        // The device sends a complete 61-byte tuning response in one notification.
+        deadline(6) { unavailable("蓝牙协商超时，请重新连接。") }
+        if (!client.requestMtu(247)) unavailable("无法协商蓝牙传输长度。")
+    }
+
+    private fun unavailable(reason: String) {
+        cancelDeadline()
+        link?.close()
+        link = null
+        current = current.copy(phase = Phase.Connected, note = reason, actual = null)
+    }
+
+    private fun readDevice() {
+        link?.exchange(P20Protocol.readSettings) { response ->
+            val settings = BrushSettings.parse(response)
+            if (settings == null) unavailable("设备设置的格式暂不支持。")
+            else current = current.copy(phase = Phase.Connected, actual = settings)
+        }
     }
 
     fun reset(note: String? = null) {
         stopScan()
         cancelDeadline()
         pending.clear()
+        link?.close()
+        link = null
         val previous = gatt
         gatt = null
         runCatching { previous?.disconnect() }
