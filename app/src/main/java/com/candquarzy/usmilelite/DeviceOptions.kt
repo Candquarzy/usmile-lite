@@ -19,13 +19,19 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun DeviceOptions(
-    duration: Int,
-    onSelect: (Sheet) -> Unit,
+    duration: Int, left: Boolean,
+    onSelect: (Sheet) -> Unit, onHand: (Boolean) -> Unit,
 ) {
     Panel {
         OptionRow(Symbol.Timer, "刷牙时长", Modifier.clickable { onSelect(Sheet.Duration) }) {
             Text(durationLabel(duration), color = MaterialTheme.colorScheme.primary)
             Glyph(Symbol.Arrow)
+        }
+        DividerLine()
+        OptionRow(Symbol.Hand, "惯用手") {
+            Box(Modifier.width(134.dp)) {
+                Choices(listOf("左", "右"), if (left) 0 else 1) { onHand(it == 0) }
+            }
         }
 
     }
