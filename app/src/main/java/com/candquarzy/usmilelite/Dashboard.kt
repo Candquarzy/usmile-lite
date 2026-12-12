@@ -22,23 +22,98 @@ fun Dashboard(
     screen: Screen, connection: BrushConnection, denied: Boolean,
     scan: () -> Unit, settings: () -> Unit, copy: () -> Unit,
 ) {
-    Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp)) {
-        Text("我的牙刷", style = MaterialTheme.typography.headlineMedium)
-        if (screen.phase == Phase.Idle) {
-            Button(onClick = scan) { Text("搜索牙刷") }
-            if (denied) TextButton(onClick = settings) { Text("打开应用设置") }
-        } else {
-            Button(onClick = { connection.reset() }) { Text("取消") }
-            when (screen.phase) {
-                Phase.Scanning, Phase.Selection -> Devices(screen, scan, connection::connect)
-                Phase.Connected -> {
-                    Text("已连接 · 只读")
-                    Text(screen.info.battery?.let { "电量 $it%" } ?: "电量未知")
-                    TextButton(onClick = copy) { Text("复制设备信息") }
+    val phase = screen.phase
+    val preview = phase == Phase.Idle
+    val searching = phase == Phase.Scanning || phase == Phase.Selection
+    val connected = phase == Phase.Connected
+    val colors = MaterialTheme.colorScheme
+    val scroll = rememberScrollState()
+    LaunchedEffect(phase) {
+        scroll.scrollTo(0)
+    }
+    BackHandler(!preview) { connection.reset() }
+    Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+        Column(
+            Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("我的牙刷", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold)
+                Surface(
+                    color = if (preview) Color(0xffffe3b1) else colors.primaryContainer,
+                    contentColor = if (preview) Color(0xff664008) else colors.onPrimaryContainer,
+                    shape = RoundedCornerShape(22.dp),
+                ) {
+                    Text(when {
+                        preview -> "本地预览"
+                        connected -> "只读连接"
+                        searching -> "附近设备"
+                        else -> "正在连接"
+                    }, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
                 }
-                else -> LinearProgressIndicator()
+            }
+            DeviceCard(screen) {
+                when {
+                    preview -> scan()
+                    phase == Phase.Scanning -> connection.finishScan()
+                    else -> connection.reset()
+                }
+            }
+            screen.note?.let { Text(it, color = colors.onSurfaceVariant) }
+            if (denied && preview) TextButton(onClick = settings) { Text("打开应用设置") }
+            if (phase in listOf(Phase.Connecting, Phase.Scanning, Phase.Reading)) {
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            when {
+                searching -> Devices(screen, scan, connection::connect)
+                connected -> {
+                    Panel {
+                        Label("只读连接")
+                        Text("目前只能读取设备公开的标准信息，无法同步清洁模式、旅行模式或其他设置。")
+                        Text("固件版本  ${screen.info.firmware ?: "未知"}")
+                        TextButton(onClick = copy) { Text("复制型号、固件与蓝牙服务信息") }
+                    }
+                }
             }
         }
-        screen.note?.let { Text(it) }
+    }
+
+}
+
+@Composable
+private fun DeviceCard(screen: Screen, action: () -> Unit) {
+    val phase = screen.phase
+    Surface(shape = RoundedCornerShape(34.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+        Box(Modifier.fillMaxWidth()) {
+            BrushArt(Modifier.align(Alignment.CenterEnd).fillMaxWidth(.46f).height(178.dp))
+            Column(
+                Modifier.fillMaxWidth(.63f).padding(start = 22.dp, top = 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(when (phase) {
+                    Phase.Idle -> "笑容加  /  未连接"
+                    Phase.Scanning, Phase.Selection -> "发现 ${screen.devices.size} 台设备"
+                    Phase.Connecting -> "正在连接"
+                    Phase.Reading -> "读取设备信息"
+                    Phase.Connected -> screen.info.battery?.let { "已连接  ·  电量 $it%" } ?: "已连接  ·  电量未知"
+                }, style = MaterialTheme.typography.labelLarge)
+                Text(screen.info.model ?: screen.selected?.name ?: "P20 PRO",
+                    fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(5.dp))
+                Button(onClick = action, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp)) {
+                    Glyph(Symbol.Bluetooth, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(when (phase) {
+                        Phase.Idle -> "连接牙刷"
+                        Phase.Scanning -> "停止搜索"
+                        Phase.Connected -> "断开连接"
+                        else -> "取消"
+                    })
+                }
+            }
+        }
     }
 }
