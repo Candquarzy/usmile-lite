@@ -4,6 +4,21 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BrushSettingsTest {
+    @Test fun changingOneSettingChecksAllOtherSettingsExceptBattery() {
+        val tuning = DeviceTuning(Calibration.options(Side.Outside).first(), Calibration.options(Side.Bite).first())
+        val expected = BrushSettings(Mode.Daily, 150, 63, left = true, travel = false, tuning = tuning)
+        assertTrue(expected.matchesReadback(expected.copy(battery = 62), false))
+        for (changed in listOf(
+            expected.copy(mode = Mode.Gentle), expected.copy(duration = 120), expected.copy(left = false),
+            expected.copy(travel = true), expected.copy(tuning = null),
+            expected.copy(tuning = tuning.copy(bite = Calibration.options(Side.Bite).last())),
+        )) assertFalse(expected.matchesReadback(changed, false))
+        val switched = expected.copy(mode = Mode.Strong)
+        val other = tuning.copy(outside = Calibration.options(Side.Outside).last())
+        assertTrue(switched.matchesReadback(switched.copy(tuning = other), true))
+        assertFalse(switched.matchesReadback(expected.copy(tuning = other), true))
+    }
+
     @Test fun onlyConfirmedReadbackDisplaysSuccess() {
         val pending = Screen(syncState = SyncState.Busy, actual = BrushSettings(Mode.Gentle, 150, 50))
         val reported = BrushSettings(Mode.Daily, 180, 50)

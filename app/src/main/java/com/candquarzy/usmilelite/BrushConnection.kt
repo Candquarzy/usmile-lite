@@ -280,13 +280,14 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         readDevice()
     }
 
-    private fun applySetting(message: ByteArray, verify: (BrushSettings) -> Boolean) = guarded {
+    private fun applySetting(message: ByteArray, expected: BrushSettings) = guarded {
         val active = link ?: return@guarded
-        if (current.phase != Phase.Connected || current.actual == null || current.syncing) return@guarded
+        val before = current.actual ?: return@guarded
+        if (current.phase != Phase.Connected || current.syncing || before == expected) return@guarded
         current = current.copy(syncState = SyncState.Busy, note = null)
         active.exchange(message) { receipt ->
             if (!receipt.contentEquals(message)) unavailable("设备未确认此次设置，请重新连接检查。")
-            else readDevice(verify)
+            else readDevice { expected.matchesReadback(it, before.mode != expected.mode) }
         }
     }
 
@@ -294,31 +295,27 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         val before = current.actual ?: return
         if (before.mode != mode) return
         val expected = Calibration.adjusted(before.tuning ?: return, side, power) ?: return
-        applySetting(DeviceTuning.encode(mode, side, power)) {
-            it.mode == mode && it.tuning == expected
-        }
+        applySetting(DeviceTuning.encode(mode, side, power), before.copy(tuning = expected))
     }
 
     fun setTravel(enabled: Boolean) {
-        if (current.actual?.travel == !enabled) {
-            applySetting(BrushCommands.travel(enabled)) { it.travel == enabled }
-        }
+        val before = current.actual ?: return
+        if (before.travel != null) applySetting(BrushCommands.travel(enabled), before.copy(travel = enabled))
     }
 
     fun setHand(left: Boolean) {
-        if (current.actual?.left == !left) applySetting(BrushCommands.hand(left)) { it.left == left }
+        val before = current.actual ?: return
+        if (before.left != null) applySetting(BrushCommands.hand(left), before.copy(left = left))
     }
 
     fun setDuration(seconds: Int) {
-        if (seconds in durations && current.actual?.duration != seconds) {
-            applySetting(BrushCommands.duration(seconds)) { it.duration == seconds }
-        }
+        val before = current.actual ?: return
+        if (seconds in durations) applySetting(BrushCommands.duration(seconds), before.copy(duration = seconds))
     }
 
     fun selectMode(mode: Mode) {
-        if (current.actual?.mode != mode) {
-            applySetting(BrushCommands.mode(mode)) { it.mode == mode }
-        }
+        val before = current.actual ?: return
+        applySetting(BrushCommands.mode(mode), before.copy(mode = mode))
     }
 
     fun reset(note: String? = null) {

@@ -35,6 +35,10 @@ data class BrushSettings(
     val travel: Boolean? = null,
     val tuning: DeviceTuning? = null,
 ) {
+    // Battery can change independently. A mode switch loads that mode's own tuning.
+    fun matchesReadback(reported: BrushSettings, modeChanged: Boolean): Boolean =
+        copy(battery = reported.battery, tuning = if (modeChanged) reported.tuning else tuning) == reported
+
     companion object {
         fun parseTravel(response: ByteArray): Boolean? = runCatching {
             val fields = P20Protocol.payload(response, 15)
