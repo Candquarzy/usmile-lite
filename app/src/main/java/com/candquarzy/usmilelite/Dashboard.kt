@@ -159,6 +159,14 @@ fun Dashboard(
                 Text("型号　${if (offline) "P20 PRO（预览）" else screen.modelText}")
                 Text("固件　${screen.firmwareText}")
                 Text("电量　${screen.batteryText}")
+                live?.tuning?.let { tuning ->
+                    Label("${live.mode.label}清洁 · 设备读数")
+                    for (side in Side.entries) {
+                        val p = tuning[side]
+                        Text("${side.label}　档位 ${p.level}\n扫动 ${p.sweep}　振动 ${p.vibration}　频率 ${p.frequency}　系数 ${p.factor}",
+                            style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
                 Text("固件更新、恢复出厂设置和解绑请在官方 App 中进行。", color = colors.onSurfaceVariant)
                 if (connected) {
                     Label("蓝牙服务")
