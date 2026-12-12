@@ -42,16 +42,32 @@ val standardReads = listOf(
     standard("180f") to LEVEL,
 )
 
+enum class ReadStatus { Missing, Unreadable, Failed, Pending }
+
+fun fieldText(value: String?, status: ReadStatus?): String = value ?: when (status) {
+    ReadStatus.Missing -> "无标准字段"
+    ReadStatus.Unreadable -> "字段不可读"
+    ReadStatus.Failed -> "读取失败"
+    ReadStatus.Pending -> "读取中"
+    null -> "未读取"
+}
+
 data class Screen(
     val phase: Phase = Phase.Idle,
     val devices: List<Nearby> = emptyList(),
     val selected: Nearby? = null,
     val info: BrushInfo = BrushInfo(),
+    val fields: Map<UUID, ReadStatus> = emptyMap(),
     val services: String = "",
     val note: String? = null,
 ) {
+    val modelText get() = fieldText(info.model, fields[MODEL])
+    val firmwareText get() = fieldText(info.firmware, fields[FIRMWARE])
+    val batteryText get() = fieldText(info.battery?.let { "$it%" }, fields[LEVEL])
+
     fun report() = """
-        型号：${info.model ?: "未知"}
-        固件：${info.firmware ?: "未知"}
+        型号：$modelText
+        固件：$firmwareText
+        电量：$batteryText
     """.trimIndent() + "\n" + services
 }

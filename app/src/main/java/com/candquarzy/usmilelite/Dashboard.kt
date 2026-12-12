@@ -91,7 +91,7 @@ fun Dashboard(
                     Panel {
                         Label("只读连接")
                         Text("目前只能读取设备公开的标准信息，无法同步清洁模式、旅行模式或其他设置。")
-                        Text("固件版本  ${screen.info.firmware ?: "未知"}")
+                        Text("固件版本  ${screen.firmwareText}")
                         TextButton(onClick = { sheet = Sheet.Device }) { Text("查看蓝牙服务") }
                     }
                     DeviceLinks(false) { sheet = it }
@@ -128,9 +128,9 @@ fun Dashboard(
             Sheet.Report -> ReportDetail()
             Sheet.Device -> {
                 screen.selected?.let { Text("蓝牙名称　${it.name}") }
-                Text("型号　${screen.info.model ?: if (preview) "P20 PRO（预览）" else "未知"}")
-                Text("固件　${screen.info.firmware ?: "未读取"}")
-                Text("电量　${screen.info.battery?.let { "$it%" } ?: "未读取"}")
+                Text("型号　${if (preview) "P20 PRO（预览）" else screen.modelText}")
+                Text("固件　${screen.firmwareText}")
+                Text("电量　${screen.batteryText}")
                 Text("固件更新、恢复出厂设置和解绑请在官方 App 中进行。", color = colors.onSurfaceVariant)
                 if (connected) {
                     Label("蓝牙服务")
@@ -158,7 +158,7 @@ private fun DeviceCard(screen: Screen, action: () -> Unit) {
                     Phase.Scanning, Phase.Selection -> "发现 ${screen.devices.size} 台设备"
                     Phase.Connecting -> "正在连接"
                     Phase.Reading -> "读取设备信息"
-                    Phase.Connected -> screen.info.battery?.let { "已连接  ·  电量 $it%" } ?: "已连接  ·  电量未知"
+                    Phase.Connected -> "已连接  ·  电量 ${screen.batteryText}"
                 }, style = MaterialTheme.typography.labelLarge)
                 Text(screen.info.model ?: screen.selected?.name ?: "P20 PRO",
                     fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,

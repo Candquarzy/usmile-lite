@@ -147,12 +147,19 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
                     "\n  ${it.uuid.displayId()}  属性 0x${it.properties.toString(16)}"
                 }
             }
-            current = current.copy(services = services)
             pending.clear()
-            for ((service, field) in standardReads) {
-                val ch = client.getService(service)?.getCharacteristic(field) ?: continue
-                if (ch.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0) pending.add(ch)
+            val fields = standardReads.associate { (service, field) ->
+                val ch = client.getService(service)?.getCharacteristic(field)
+                field to when {
+                    ch == null -> ReadStatus.Missing
+                    ch.properties and BluetoothGattCharacteristic.PROPERTY_READ == 0 -> ReadStatus.Unreadable
+                    else -> {
+                        pending.add(ch)
+                        ReadStatus.Pending
+                    }
+                }
             }
+            current = current.copy(services = services, fields = fields)
             readNext(client)
         }
 
@@ -178,13 +185,25 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
             if (client.readCharacteristic(pending.first())) {
                 deadline(6) {
                     pending.clear()
-                    current = current.copy(phase = Phase.Connected, note = "部分设备信息读取超时。")
+                    completeReads("部分设备信息读取超时。")
                 }
                 return
             }
             pending.removeFirst()
         }
-        current = current.copy(phase = Phase.Connected)
+        completeReads()
+    }
+
+    private fun completeReads(note: String? = null) {
+        val fields = current.fields.filterNot { (field, _) ->
+            when (field) {
+                LEVEL -> current.info.battery != null
+                FIRMWARE -> current.info.firmware != null
+                MODEL -> current.info.model != null
+                else -> false
+            }
+        }.mapValues { (_, status) -> if (status == ReadStatus.Pending) ReadStatus.Failed else status }
+        current = current.copy(phase = Phase.Connected, fields = fields, note = note)
     }
 
     fun reset(note: String? = null) {

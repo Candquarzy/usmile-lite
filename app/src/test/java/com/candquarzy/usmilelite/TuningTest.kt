@@ -53,6 +53,14 @@ class TuningTest {
         assertEquals(custom.toString(), custom.displayId())
     }
 
+    @Test fun missingFieldsDifferFromFailedReadsAndNeverUsePreviewValues() {
+        val screen = Screen(fields = mapOf(LEVEL to ReadStatus.Missing, FIRMWARE to ReadStatus.Failed))
+        assertEquals("无标准字段", screen.batteryText)
+        assertEquals("读取失败", screen.firmwareText)
+        assertEquals("未读取", screen.modelText)
+        assertEquals("0%", screen.copy(info = BrushInfo(battery = 0)).batteryText)
+    }
+
     @Test fun omitUnknownOrInvalidStandardFields() {
         assertEquals(62, BrushInfo().decode(LEVEL, byteArrayOf(62)).battery)
         assertNull(BrushInfo().decode(LEVEL, byteArrayOf(-1)).battery)
