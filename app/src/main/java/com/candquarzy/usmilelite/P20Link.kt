@@ -2,6 +2,7 @@ package com.candquarzy.usmilelite
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothStatusCodes
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattDescriptor
 import android.os.Build
@@ -55,7 +56,7 @@ internal class P20Link(
         if (!gatt.setCharacteristicNotification(pipe, true)) return stop("无法接收设备通知。")
         val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
         val started = if (Build.VERSION.SDK_INT >= 33) {
-            gatt.writeDescriptor(config, value) == BluetoothGatt.GATT_SUCCESS
+            gatt.writeDescriptor(config, value) == BluetoothStatusCodes.SUCCESS
         } else {
             config.value = value
             gatt.writeDescriptor(config)
@@ -91,7 +92,7 @@ internal class P20Link(
         val type = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
         try {
             val started = if (Build.VERSION.SDK_INT >= 33) {
-                gatt.writeCharacteristic(pipe, frame, type) == BluetoothGatt.GATT_SUCCESS
+                gatt.writeCharacteristic(pipe, frame, type) == BluetoothStatusCodes.SUCCESS
             } else {
                 pipe.writeType = type
                 pipe.value = frame
