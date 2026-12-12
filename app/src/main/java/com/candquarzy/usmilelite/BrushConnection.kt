@@ -64,7 +64,7 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
                 app.getSystemService(LocationManager::class.java)?.isLocationEnabled == false
             ) return@guarded reset("此版本 Android 需要开启定位服务才能扫描蓝牙。")
             // A connected brush may stop advertising. Use the platform list, then
-            // let the user select it before opening our own read-only GATT client.
+            // let the user select it before opening our own GATT client.
             val connected = app.getSystemService(BluetoothManager::class.java)
                 .getConnectedDevices(BluetoothProfile.GATT)
                 .map { Nearby(it.name ?: "未命名设备", it.address, null) }
@@ -292,6 +292,15 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         active.exchange(message) { receipt ->
             if (!receipt.contentEquals(message)) unavailable("设备未确认此次设置，请重新连接检查。")
             else readDevice(verify)
+        }
+    }
+
+    fun setPower(mode: Mode, side: Side, power: DevicePower) {
+        val before = current.actual ?: return
+        if (before.mode != mode) return
+        val expected = Calibration.adjusted(before.tuning ?: return, side, power) ?: return
+        applySetting(DeviceTuning.encode(mode, side, power)) {
+            it.mode == mode && it.tuning == expected
         }
     }
 
