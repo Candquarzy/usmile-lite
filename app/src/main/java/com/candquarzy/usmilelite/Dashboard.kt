@@ -92,7 +92,7 @@ fun Dashboard(
                         Label("只读连接")
                         Text("目前只能读取设备公开的标准信息，无法同步清洁模式、旅行模式或其他设置。")
                         Text("固件版本  ${screen.info.firmware ?: "未知"}")
-                        TextButton(onClick = copy) { Text("复制型号、固件与蓝牙服务信息") }
+                        TextButton(onClick = { sheet = Sheet.Device }) { Text("查看蓝牙服务") }
                     }
                     DeviceLinks(false) { sheet = it }
                 }
@@ -121,16 +121,23 @@ fun Dashboard(
                 Label("预览调节")
                 Text("选择呵护、日常或强效清洁，再打开自定义调节。拖动扇形两侧调节扫动，拖动竖条调节振动。两种牙面分别设置，修改只在本地预览中生效。")
                 Label("连接牙刷")
-                Text("唤醒牙刷并断开其他 App 的连接。点「连接牙刷」，允许蓝牙权限后选择自己的设备。切到后台会断开连接。")
+                Text("唤醒牙刷，点「连接牙刷」并允许蓝牙权限。若系统已连接牙刷，可直接选择标有「手机已连接」的设备。切到后台会断开本应用的连接。")
                 Label("设备维护")
                 Text("本应用不执行固件更新、恢复出厂设置或解绑。需要这些操作时请使用官方 App。")
             }
             Sheet.Report -> ReportDetail()
             Sheet.Device -> {
+                screen.selected?.let { Text("蓝牙名称　${it.name}") }
                 Text("型号　${screen.info.model ?: if (preview) "P20 PRO（预览）" else "未知"}")
                 Text("固件　${screen.info.firmware ?: "未读取"}")
                 Text("电量　${screen.info.battery?.let { "$it%" } ?: "未读取"}")
                 Text("固件更新、恢复出厂设置和解绑请在官方 App 中进行。", color = colors.onSurfaceVariant)
+                if (connected) {
+                    Label("蓝牙服务")
+                    Text(screen.services.ifBlank { "没有可用的服务信息" },
+                        style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = copy) { Text("复制设备信息") }
+                }
             }
         }
     }

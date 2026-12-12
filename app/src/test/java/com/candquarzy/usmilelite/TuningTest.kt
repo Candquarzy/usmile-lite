@@ -47,6 +47,12 @@ class TuningTest {
         assertEquals("3 分钟", durationLabel(180))
     }
 
+    @Test fun shortenOnlyBluetoothBaseIds() {
+        assertEquals("0x2A19", LEVEL.displayId())
+        val custom = java.util.UUID.fromString("00002a19-1234-1000-8000-00805f9b34fb")
+        assertEquals(custom.toString(), custom.displayId())
+    }
+
     @Test fun omitUnknownOrInvalidStandardFields() {
         assertEquals(62, BrushInfo().decode(LEVEL, byteArrayOf(62)).battery)
         assertNull(BrushInfo().decode(LEVEL, byteArrayOf(-1)).battery)

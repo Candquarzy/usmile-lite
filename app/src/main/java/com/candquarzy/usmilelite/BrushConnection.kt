@@ -143,8 +143,8 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         override fun onServicesDiscovered(client: BluetoothGatt, status: Int) = event(client) {
             if (status != BluetoothGatt.GATT_SUCCESS) return@event reset("读取服务失败（$status）。")
             val services = client.services.joinToString("\n") { service ->
-                service.uuid.toString() + service.characteristics.joinToString("") {
-                    "\n  ${it.uuid}  属性 0x${it.properties.toString(16)}"
+                "服务 ${service.uuid.displayId()}" + service.characteristics.joinToString("") {
+                    "\n  ${it.uuid.displayId()}  属性 0x${it.properties.toString(16)}"
                 }
             }
             current = current.copy(services = services)

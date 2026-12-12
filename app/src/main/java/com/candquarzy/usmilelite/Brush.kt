@@ -26,6 +26,13 @@ data class BrushInfo(
 }
 
 private fun standard(hex: String) = UUID.fromString("0000$hex-0000-1000-8000-00805f9b34fb")
+fun UUID.displayId(): String {
+    val id = toString()
+    return if (id.startsWith("0000") && id.endsWith("-0000-1000-8000-00805f9b34fb")) {
+        "0x" + id.substring(4, 8).uppercase()
+    } else id
+}
+
 val MODEL = standard("2a24")
 val FIRMWARE = standard("2a26")
 val LEVEL = standard("2a19")
