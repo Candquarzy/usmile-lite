@@ -72,6 +72,7 @@ fun DeviceLinks(preview: Boolean, onSelect: (Sheet) -> Unit) {
         val items = buildList {
             add(Symbol.Info to Sheet.Device)
             add(Symbol.Book to Sheet.Guide)
+            if (preview) add(Symbol.Reset to Sheet.Reset)
         }
         items.forEachIndexed { index, (symbol, sheet) ->
             if (index > 0) DividerLine()

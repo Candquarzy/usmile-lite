@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.sp
 
 enum class Sheet(val label: String) {
     Tune("自定义调节"), Duration("刷牙时长"), Report("刷牙报告"), Head("刷头状态"),
-    Guide("使用指南"), Device("设备信息")
+    Guide("使用指南"), Device("设备信息"), Reset("重置预览设置")
 }
 
 private val tuningSaver = Saver<Tuning, IntArray>({ it.encode() }, { Tuning.decode(it) })
@@ -106,6 +106,17 @@ fun Dashboard(
             Sheet.Tune -> TuningEditor(tuning) { tuning = it }
             Sheet.Duration -> DurationEditor(duration) { duration = it; sheet = null }
             Sheet.Head -> HeadDetail(fresh) { fresh = true; sheet = null }
+            Sheet.Reset -> {
+                Text("恢复本地示例的三组参数、旅行模式、刷牙时长、惯用手和刷头状态。不会更改牙刷。")
+                Button(onClick = {
+                    tuning = Tuning()
+                    duration = 180
+                    travel = false
+                    left = true
+                    fresh = false
+                    sheet = null
+                }, modifier = Modifier.fillMaxWidth()) { Text("重置预览") }
+            }
             Sheet.Guide -> {
                 Label("预览调节")
                 Text("选择呵护、日常或强效清洁，再打开自定义调节。拖动扇形两侧调节扫动，拖动竖条调节振动。两种牙面分别设置，修改只在本地预览中生效。")
