@@ -257,7 +257,12 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
             val settings = BrushSettings.parse(response)
             if (settings == null) unavailable("设备设置的格式暂不支持。")
             else link?.exchange(P20Protocol.readStatus) { reply ->
-                publish(settings.copy(left = BrushSettings.parseHand(reply)), verify)
+                link?.exchange(BrushCommands.readTravel) { travel ->
+                    publish(settings.copy(
+                        left = BrushSettings.parseHand(reply),
+                        travel = BrushSettings.parseTravel(travel),
+                    ), verify)
+                }
             }
         }
     }
@@ -284,6 +289,12 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         active.exchange(message) { receipt ->
             if (!receipt.contentEquals(message)) unavailable("设备未确认此次设置，请重新连接检查。")
             else readDevice(verify)
+        }
+    }
+
+    fun setTravel(enabled: Boolean) {
+        if (current.actual?.travel == !enabled) {
+            applySetting(BrushCommands.travel(enabled)) { it.travel == enabled }
         }
     }
 

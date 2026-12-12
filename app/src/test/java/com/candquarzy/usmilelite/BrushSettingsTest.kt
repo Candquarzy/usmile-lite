@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BrushSettingsTest {
+    @Test fun travelRequestAndFeedbackAreDifferentCommands() {
+        assertArrayEquals(hex("00080e7a0408011803be"), P20Protocol.packets(BrushCommands.travel(true)).single())
+        assertArrayEquals(hex("00080e7a021803fd"), P20Protocol.packets(BrushCommands.travel(false)).single())
+        assertArrayEquals(hex("00080f82010218035e"), P20Protocol.packets(BrushCommands.readTravel).single())
+        assertEquals(true, BrushSettings.parseTravel(hex("080f82010408011803")))
+        assertEquals(false, BrushSettings.parseTravel(hex("080f8201021803")))
+        assertNull(BrushSettings.parseTravel(BrushCommands.travel(false)))
+    }
+
     @Test fun handFlagUsesProtobufDefaultForRight() {
         assertArrayEquals(hex("000832920300aa"), P20Protocol.packets(BrushCommands.hand(false)).single())
         assertArrayEquals(hex("000832920302080192"), P20Protocol.packets(BrushCommands.hand(true)).single())

@@ -1,6 +1,8 @@
 package com.candquarzy.usmilelite
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,6 +36,14 @@ fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnecti
                         connection.setHand(it == 0)
                     }
                 }
+            }
+        }
+        actual.travel?.let { enabled ->
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f))
+            OptionRow(Symbol.Plane, "旅行模式", Modifier.toggleable(
+                enabled, enabled = !busy, role = Role.Switch, onValueChange = connection::setTravel,
+            )) {
+                Switch(enabled, onCheckedChange = null, enabled = !busy)
             }
         }
     }
