@@ -1,5 +1,7 @@
 package com.candquarzy.usmilelite
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -9,6 +11,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+
+// Graph coordinates only. The preview percentages are never encoded as device settings.
+private fun DevicePower.plot() = Power((sweep * 5).toInt().coerceIn(0, 100),
+    (vibration * 6).toInt().coerceIn(0, 100))
 
 @Composable
 fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnection, onDuration: () -> Unit) {
@@ -23,9 +29,22 @@ fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnecti
             connection.selectMode(Mode.entries[it])
         }
         actual.tuning?.let { tuning ->
-            for (side in Side.entries) {
-                val p = tuning[side]
-                Text("${side.label}　扫动 ${p.sweep}　振动 ${p.vibration}")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Label("${actual.mode.label}清洁")
+                    Text("扫动 / 振动  ·  设备值", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    for (side in Side.entries) {
+                        val p = tuning[side]
+                        val dot = if (side == Side.Outside) outsideColor else biteColor
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(9.dp).background(dot, CircleShape))
+                            Spacer(Modifier.width(6.dp))
+                            Text("${side.label}  ${p.sweep} / ${p.vibration}", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+                PowerMap(tuning.outside.plot(), tuning.bite.plot(), Modifier.fillMaxWidth(.36f).aspectRatio(1.18f))
             }
         }
     }

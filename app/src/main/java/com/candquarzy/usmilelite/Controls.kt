@@ -26,8 +26,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
 
-private val outsideColor = Color(0xff435acb)
-private val biteColor = Color(0xffc44e28)
+internal val outsideColor = Color(0xff435acb)
+internal val biteColor = Color(0xffc44e28)
 
 @Composable
 fun ModePanel(tuning: Tuning, select: (Mode) -> Unit, open: () -> Unit) {
@@ -53,7 +53,7 @@ fun ModePanel(tuning: Tuning, select: (Mode) -> Unit, open: () -> Unit) {
                     }
                 }
             }
-            PowerMap(tuning, Modifier.fillMaxWidth(.39f).aspectRatio(1.18f))
+            PowerMap(tuning[Side.Outside], tuning[Side.Bite], Modifier.fillMaxWidth(.39f).aspectRatio(1.18f))
         }
         FilledTonalButton(onClick = open, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = ButtonDefaults.filledTonalButtonColors(
@@ -73,9 +73,7 @@ private fun ModeChoices(mode: Mode, select: (Mode) -> Unit) {
 }
 
 @Composable
-private fun PowerMap(tuning: Tuning, modifier: Modifier) {
-    val outer = tuning[Side.Outside]
-    val bite = tuning[Side.Bite]
+internal fun PowerMap(outer: Power, bite: Power, modifier: Modifier) {
     val x by animateFloatAsState(outer.vibration / 100f)
     val y by animateFloatAsState(outer.sweep / 100f)
     val u by animateFloatAsState(bite.vibration / 100f)
@@ -137,21 +135,27 @@ internal fun dialValue(arc: Boolean, x: Float, y: Float, width: Float, height: F
 }
 
 @Composable
-private fun PowerControl(modifier: Modifier, label: String, value: Int, arc: Boolean, onChange: (Int) -> Unit) {
+internal fun PowerControl(
+    modifier: Modifier, label: String, value: Int, arc: Boolean,
+    display: String = value.toString(), maxValue: Int = 100, onChange: (Int) -> Unit,
+) {
+    val fraction = value.toFloat() / maxValue
     val active = MaterialTheme.colorScheme.primary
     val latest by rememberUpdatedState(onChange)
     Column(modifier.background(active.copy(.07f), RoundedCornerShape(24.dp)).padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Label(label)
-        Text(value.toString(), fontWeight = FontWeight.Bold, color = active, fontSize = 28.sp, lineHeight = 36.sp)
+        Text(display, fontWeight = FontWeight.Bold, color = active, fontSize = 28.sp, lineHeight = 36.sp)
         Canvas(Modifier.fillMaxWidth().height(142.dp).semantics {
             contentDescription = label
-            progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..100f, 99)
-            setProgress { latest(it.roundToInt().coerceIn(0, 100)); true }
-        }.pointerInput(arc) {
+            stateDescription = display
+            progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..maxValue.toFloat(), maxValue - 1)
+            setProgress { latest(it.roundToInt().coerceIn(0, maxValue)); true }
+        }.pointerInput(arc, maxValue) {
             val inset = 18.dp.toPx()
             fun update(point: Offset, bounds: IntSize) {
-                latest(dialValue(arc, point.x, point.y, bounds.width.toFloat(), bounds.height.toFloat(), inset))
+                val percent = dialValue(arc, point.x, point.y, bounds.width.toFloat(), bounds.height.toFloat(), inset)
+                latest((percent * maxValue / 100f).roundToInt())
             }
             awaitEachGesture {
                 val down = awaitFirstDown()
@@ -175,7 +179,7 @@ private fun PowerControl(modifier: Modifier, label: String, value: Int, arc: Boo
                         origin - Offset(r, r), Size(2 * r, 2 * r),
                         style = Stroke(13.dp.toPx(), cap = StrokeCap.Round))
                 }
-                val degrees = 6f + value * .64f
+                val degrees = 6f + fraction * 64f
                 segment(70f, active.copy(.17f))
                 segment(degrees, active)
                 val angle = degrees * PI.toFloat() / 180
@@ -189,7 +193,7 @@ private fun PowerControl(modifier: Modifier, label: String, value: Int, arc: Boo
                 }
             } else {
                 val bottom = Offset(w / 2, h - inset)
-                val thumb = Offset(w / 2, h - inset - (h - 2 * inset) * value / 100f)
+                val thumb = Offset(w / 2, h - inset - (h - 2 * inset) * fraction)
                 drawLine(active.copy(.17f), bottom, Offset(w / 2, inset), 16.dp.toPx(), StrokeCap.Round)
                 drawLine(active, bottom, thumb, 16.dp.toPx(), StrokeCap.Round)
                 handle(thumb)
@@ -198,7 +202,7 @@ private fun PowerControl(modifier: Modifier, label: String, value: Int, arc: Boo
         Row {
             TextButton(onClick = { onChange(value - 1) }, enabled = value > 0,
                 modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { Text("−", fontSize = 24.sp) }
-            TextButton(onClick = { onChange(value + 1) }, enabled = value < 100,
+            TextButton(onClick = { onChange(value + 1) }, enabled = value < maxValue,
                 modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { Text("+", fontSize = 24.sp) }
         }
     }
