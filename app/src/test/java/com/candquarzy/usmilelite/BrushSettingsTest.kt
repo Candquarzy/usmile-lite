@@ -4,6 +4,20 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BrushSettingsTest {
+    @Test fun onlyConfirmedReadbackDisplaysSuccess() {
+        val pending = Screen(syncState = SyncState.Busy, actual = BrushSettings(Mode.Gentle, 150, 50))
+        val reported = BrushSettings(Mode.Daily, 180, 50)
+        val mismatch = pending.received(reported, false)
+        assertEquals(reported, mismatch.actual)
+        assertFalse(mismatch.syncing)
+        assertEquals(SyncState.Mismatch, mismatch.syncState)
+        assertNotNull(mismatch.note)
+        assertEquals(SyncState.Ready, pending.received(reported, null).syncState)
+        val confirmed = pending.received(reported, true)
+        assertEquals(SyncState.Confirmed, confirmed.syncState)
+        assertNull(confirmed.note)
+    }
+
     @Test fun travelRequestAndFeedbackAreDifferentCommands() {
         assertArrayEquals(hex("00080e7a0408011803be"), P20Protocol.packets(BrushCommands.travel(true)).single())
         assertArrayEquals(hex("00080e7a021803fd"), P20Protocol.packets(BrushCommands.travel(false)).single())

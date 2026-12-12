@@ -249,7 +249,7 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         cancelDeadline()
         link?.close()
         link = null
-        current = current.copy(phase = Phase.Connected, note = reason, actual = null, syncing = false)
+        current = current.copy(phase = Phase.Connected, note = reason, actual = null, syncState = SyncState.Ready)
     }
 
     private fun readDevice(verify: ((BrushSettings) -> Boolean)? = null) {
@@ -271,24 +271,19 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
     }
 
     private fun publish(settings: BrushSettings, verify: ((BrushSettings) -> Boolean)?) {
-        val note = when {
-            verify == null -> null
-            verify(settings) -> "设置已同步"
-            else -> "牙刷返回的设置与请求不同，已显示实际值。"
-        }
-        current = current.copy(phase = Phase.Connected, actual = settings, syncing = false, note = note)
+        current = current.received(settings, verify?.invoke(settings))
     }
 
     fun refresh() = guarded {
         if (current.actual == null || current.syncing || link == null) return@guarded
-        current = current.copy(syncing = true, note = null)
+        current = current.copy(syncState = SyncState.Busy, note = null)
         readDevice()
     }
 
     private fun applySetting(message: ByteArray, verify: (BrushSettings) -> Boolean) = guarded {
         val active = link ?: return@guarded
         if (current.phase != Phase.Connected || current.actual == null || current.syncing) return@guarded
-        current = current.copy(syncing = true, note = null)
+        current = current.copy(syncState = SyncState.Busy, note = null)
         active.exchange(message) { receipt ->
             if (!receipt.contentEquals(message)) unavailable("设备未确认此次设置，请重新连接检查。")
             else readDevice(verify)

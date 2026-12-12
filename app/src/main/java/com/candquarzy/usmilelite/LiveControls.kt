@@ -50,7 +50,11 @@ fun LiveControls(
                 PowerMap(tuning.outside.plot(), tuning.bite.plot(), Modifier.fillMaxWidth(.36f).aspectRatio(1.18f))
             }
             FilledTonalButton(onClick = onTune, enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )) {
                 Glyph(Symbol.Tune, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("自定义调节")
@@ -90,7 +94,7 @@ internal fun LiveTuningEditor(mode: Mode, tuning: DeviceTuning, sync: (Side, Dev
     val options = Calibration.options(side)
     var draft by remember(mode, tuning, side) { mutableStateOf(original) }
     val changed = draft != original
-    Label("${mode.label}清洁  ·  扫动 ${original.sweep}  /  振动 ${original.vibration}")
+    Label("${mode.label}清洁  ·  原值 ${original.sweep} / ${original.vibration}")
     Choices(Side.entries.map { it.label }, side.ordinal, enabled = !changed) { side = Side.entries[it] }
     if (original !in options) {
         Text("尚未验证此牙面的当前组合，已保留牙刷原值。")

@@ -67,11 +67,12 @@ fun Dashboard(
                 ) {
                     Text(when {
                         preview -> "本地预览"
-                        live != null -> if (screen.syncing) "同步中" else "设备控制"
+                        live != null -> screen.syncState.label
                         connected -> "只读连接"
                         searching -> "附近设备"
                         else -> "正在连接"
-                    }, Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
+                    }, Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelLarge)
                 }
             }
             DeviceCard(screen) {
@@ -141,10 +142,14 @@ fun Dashboard(
                 }, modifier = Modifier.fillMaxWidth()) { Text("重置预览") }
             }
             Sheet.Guide -> {
-                Label("预览调节")
-                Text("选择呵护、日常或强效清洁，再打开自定义调节。拖动扇形两侧调节扫动，拖动竖条调节振动。两种牙面分别设置，修改只在本地预览中生效。")
                 Label("连接牙刷")
-                Text("唤醒牙刷，点「连接牙刷」并允许蓝牙权限。若系统已连接牙刷，可直接选择标有「手机已连接」的设备。切到后台会断开本应用的连接。")
+                Text("唤醒牙刷，点「连接牙刷」并允许蓝牙权限。核对名称和地址末尾再连接。切到后台会断开本应用的连接。")
+                Label("设备控制")
+                Text("选择模式、惯用手或旅行模式后会立即同步。调整时长或力度需要点「同步到牙刷」。看到「已同步」表示牙刷返回的设置已核对。")
+                Label("自定义调节")
+                Text("选择清洁模式和牙面，左右拖动弧线调扫动，上下拖动竖条调振动。每次同步一个牙面。切换牙面前请先同步或撤销调整。")
+                Label("本地预览")
+                Text("预览刻度仅用于体验操作。连接后会重新读取牙刷设置，预览值不会写入设备。")
                 Label("设备维护")
                 Text("本应用不执行固件更新、恢复出厂设置或解绑。需要这些操作时请使用官方 App。")
             }

@@ -2,6 +2,10 @@ package com.candquarzy.usmilelite
 
 import java.util.UUID
 
+enum class SyncState(val label: String) {
+    Ready("设备控制"), Busy("同步中"), Confirmed("已同步"), Mismatch("请核对")
+}
+
 enum class Phase { Idle, Scanning, Selection, Connecting, Reading, Connected }
 
 data class Nearby(val name: String, val address: String, val signal: Int?) {
@@ -58,11 +62,23 @@ data class Screen(
     val selected: Nearby? = null,
     val info: BrushInfo = BrushInfo(),
     val actual: BrushSettings? = null,
-    val syncing: Boolean = false,
+    val syncState: SyncState = SyncState.Ready,
     val fields: Map<UUID, ReadStatus> = emptyMap(),
     val services: String = "",
     val note: String? = null,
 ) {
+    val syncing get() = syncState == SyncState.Busy
+
+    fun received(settings: BrushSettings, matches: Boolean?): Screen {
+        val state = when (matches) {
+            true -> SyncState.Confirmed
+            false -> SyncState.Mismatch
+            null -> SyncState.Ready
+        }
+        return copy(phase = Phase.Connected, actual = settings, syncState = state,
+            note = if (matches == false) "牙刷返回的设置与请求不同，已显示实际值。" else null)
+    }
+
     val modelText get() = fieldText(info.model, fields[MODEL])
     val firmwareText get() = fieldText(info.firmware, fields[FIRMWARE])
     val battery get() = actual?.battery ?: info.battery
