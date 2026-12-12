@@ -36,16 +36,20 @@ fun Dashboard(
     var travel by rememberSaveable { mutableStateOf(false) }
     var fresh by rememberSaveable { mutableStateOf(false) }
     val phase = screen.phase
-    val preview = phase == Phase.Idle
+    val offline = phase == Phase.Idle
     val searching = phase == Phase.Scanning || phase == Phase.Selection
     val connected = phase == Phase.Connected
+    var expandPreview by rememberSaveable(phase) { mutableStateOf(false) }
+    val preview = offline || (connected && expandPreview)
     val colors = MaterialTheme.colorScheme
     val scroll = rememberScrollState()
     LaunchedEffect(phase) {
         sheet = null
         scroll.scrollTo(0)
     }
-    BackHandler(!preview && sheet == null) { connection.reset() }
+    BackHandler(!offline && sheet == null) {
+        if (expandPreview) expandPreview = false else connection.reset()
+    }
     Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
@@ -70,32 +74,36 @@ fun Dashboard(
             }
             DeviceCard(screen) {
                 when {
-                    preview -> scan()
+                    offline -> scan()
                     phase == Phase.Scanning -> connection.finishScan()
                     else -> connection.reset()
                 }
             }
             screen.note?.let { Text(it, color = colors.onSurfaceVariant) }
-            if (denied && preview) TextButton(onClick = settings) { Text("打开应用设置") }
+            if (denied && offline) TextButton(onClick = settings) { Text("打开应用设置") }
             if (phase in listOf(Phase.Connecting, Phase.Scanning, Phase.Reading)) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            when {
-                searching -> Devices(screen, scan, connection::connect)
-                preview -> {
-                    ModePanel(tuning, { tuning = tuning.copy(mode = it) }, { sheet = Sheet.Tune })
-                    DeviceOptions(duration, left, travel, fresh,
-                        onSelect = { sheet = it }, onHand = { left = it }, onTravel = { travel = it })
-                }
-                connected -> {
-                    Panel {
-                        Label("只读连接")
-                        Text("目前只能读取设备公开的标准信息，无法同步清洁模式、旅行模式或其他设置。")
-                        Text("固件版本  ${screen.firmwareText}")
+            if (searching) Devices(screen, scan, connection::connect)
+            if (connected) {
+                Panel {
+                    Label("只读连接")
+                    Text("暂不支持写入牙刷。预览中的调节只在手机上生效。")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = { sheet = Sheet.Device }) { Text("查看蓝牙服务") }
+                        Spacer(Modifier.weight(1f))
+                        FilledTonalButton(onClick = { expandPreview = !expandPreview }) {
+                            Text(if (expandPreview) "收起预览" else "预览调节")
+                        }
                     }
-                    DeviceLinks(false) { sheet = it }
                 }
+            }
+            if (preview) {
+                ModePanel(tuning, { tuning = tuning.copy(mode = it) }, { sheet = Sheet.Tune })
+                DeviceOptions(duration, left, travel, fresh,
+                    onSelect = { sheet = it }, onHand = { left = it }, onTravel = { travel = it })
+            } else if (connected) {
+                DeviceLinks(false) { sheet = it }
             }
         }
     }
@@ -128,7 +136,7 @@ fun Dashboard(
             Sheet.Report -> ReportDetail()
             Sheet.Device -> {
                 screen.selected?.let { Text("蓝牙名称　${it.name}") }
-                Text("型号　${if (preview) "P20 PRO（预览）" else screen.modelText}")
+                Text("型号　${if (offline) "P20 PRO（预览）" else screen.modelText}")
                 Text("固件　${screen.firmwareText}")
                 Text("电量　${screen.batteryText}")
                 Text("固件更新、恢复出厂设置和解绑请在官方 App 中进行。", color = colors.onSurfaceVariant)
