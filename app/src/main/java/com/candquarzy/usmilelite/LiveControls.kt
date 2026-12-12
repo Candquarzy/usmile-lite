@@ -22,6 +22,12 @@ fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnecti
         Choices(Mode.entries.map { it.label }, actual.mode.ordinal, enabled = !busy) {
             connection.selectMode(Mode.entries[it])
         }
+        actual.tuning?.let { tuning ->
+            for (side in Side.entries) {
+                val p = tuning[side]
+                Text("${side.label}　扫动 ${p.sweep}　振动 ${p.vibration}")
+            }
+        }
     }
     Panel {
         OptionRow(Symbol.Timer, "刷牙时长", Modifier.clickable(enabled = !busy, onClick = onDuration)) {

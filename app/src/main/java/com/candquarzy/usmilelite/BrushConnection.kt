@@ -258,10 +258,13 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
             if (settings == null) unavailable("设备设置的格式暂不支持。")
             else link?.exchange(P20Protocol.readStatus) { reply ->
                 link?.exchange(BrushCommands.readTravel) { travel ->
-                    publish(settings.copy(
+                    val basic = settings.copy(
                         left = BrushSettings.parseHand(reply),
                         travel = BrushSettings.parseTravel(travel),
-                    ), verify)
+                    )
+                    link?.exchange(DeviceTuning.request(settings.mode)) { powers ->
+                        publish(basic.copy(tuning = DeviceTuning.parse(settings.mode, powers)), verify)
+                    }
                 }
             }
         }

@@ -27,7 +27,14 @@ internal object BrushCommands {
     fun mode(mode: Mode) = setting(P20Protocol.uint(1, 2) + P20Protocol.uint(3, mode.wireId))
 }
 
-data class BrushSettings(val mode: Mode, val duration: Int, val battery: Int?, val left: Boolean? = null, val travel: Boolean? = null) {
+data class BrushSettings(
+    val mode: Mode,
+    val duration: Int,
+    val battery: Int?,
+    val left: Boolean? = null,
+    val travel: Boolean? = null,
+    val tuning: DeviceTuning? = null,
+) {
     companion object {
         fun parseTravel(response: ByteArray): Boolean? = runCatching {
             val fields = P20Protocol.payload(response, 15)
