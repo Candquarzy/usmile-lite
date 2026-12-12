@@ -26,6 +26,21 @@ class TuningTest {
         assertEquals(strong.copy(mode = Mode.Daily), daily.resetMode())
     }
 
+    @Test fun mirroredArcDragsAreEqualAndClamped() {
+        fun angle(x: Float, y: Float) = dialValue(true, x, y, 200f, 140f, 18f)
+        assertEquals(angle(50f, 60f), angle(150f, 60f))
+        assertEquals(0, angle(100f, 0f))
+        assertEquals(100, angle(-20f, 160f))
+        assertTrue(angle(158f, 60f) > angle(120f, 60f))
+    }
+
+    @Test fun verticalControlClampsOutsideTheTrack() {
+        fun slider(y: Float) = dialValue(false, 20f, y, 80f, 140f, 18f)
+        assertEquals(100, slider(-50f))
+        assertEquals(50, slider(70f))
+        assertEquals(0, slider(154f))
+    }
+
     @Test fun omitUnknownOrInvalidStandardFields() {
         assertEquals(62, BrushInfo().decode(LEVEL, byteArrayOf(62)).battery)
         assertNull(BrushInfo().decode(LEVEL, byteArrayOf(-1)).battery)

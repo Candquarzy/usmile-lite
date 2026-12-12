@@ -17,6 +17,10 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+enum class Sheet(val label: String) {
+    Tune("自定义调节"),
+}
+
 private val tuningSaver = Saver<Tuning, IntArray>({ it.encode() }, { Tuning.decode(it) })
 
 @Composable
@@ -24,6 +28,7 @@ fun Dashboard(
     screen: Screen, connection: BrushConnection, denied: Boolean,
     scan: () -> Unit, settings: () -> Unit, copy: () -> Unit,
 ) {
+    var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var tuning by rememberSaveable(stateSaver = tuningSaver) { mutableStateOf(Tuning()) }
     val phase = screen.phase
     val preview = phase == Phase.Idle
@@ -32,9 +37,10 @@ fun Dashboard(
     val colors = MaterialTheme.colorScheme
     val scroll = rememberScrollState()
     LaunchedEffect(phase) {
+        sheet = null
         scroll.scrollTo(0)
     }
-    BackHandler(!preview) { connection.reset() }
+    BackHandler(!preview && sheet == null) { connection.reset() }
     Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
@@ -71,7 +77,10 @@ fun Dashboard(
             }
             when {
                 searching -> Devices(screen, scan, connection::connect)
-                preview -> ModePanel(tuning) { tuning = tuning.copy(mode = it) }
+                preview -> {
+                    ModePanel(tuning, { tuning = tuning.copy(mode = it) }, { sheet = Sheet.Tune })
+
+                }
                 connected -> {
                     Panel {
                         Label("只读连接")
@@ -84,6 +93,13 @@ fun Dashboard(
         }
     }
 
+    val open = sheet ?: return
+    DetailSheet(open, onClose = { sheet = null }) {
+        when (open) {
+            Sheet.Tune -> TuningEditor(tuning) { tuning = it }
+
+        }
+    }
 }
 
 @Composable
@@ -118,6 +134,30 @@ private fun DeviceCard(screen: Screen, action: () -> Unit) {
                     })
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailSheet(sheet: Sheet, onClose: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onClose, sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        sheetGesturesEnabled = sheet != Sheet.Tune,
+        dragHandle = null,
+    ) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(sheet.label, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold)
+                IconButton(onClick = onClose) { Glyph(Symbol.Close, modifier = Modifier.size(24.dp)
+                    .semantics { contentDescription = "关闭" }) }
+            }
+            body()
         }
     }
 }

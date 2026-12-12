@@ -30,7 +30,7 @@ private val outsideColor = Color(0xff435acb)
 private val biteColor = Color(0xffc44e28)
 
 @Composable
-fun ModePanel(tuning: Tuning, select: (Mode) -> Unit) {
+fun ModePanel(tuning: Tuning, select: (Mode) -> Unit, open: () -> Unit) {
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label("清洁模式", Modifier.weight(1f))
@@ -54,6 +54,15 @@ fun ModePanel(tuning: Tuning, select: (Mode) -> Unit) {
                 }
             }
             PowerMap(tuning, Modifier.fillMaxWidth(.39f).aspectRatio(1.18f))
+        }
+        FilledTonalButton(onClick = open, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            )) {
+            Text("自定义调节", fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.width(5.dp))
+            Glyph(Symbol.Arrow, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -91,5 +100,106 @@ private fun PowerMap(tuning: Tuning, modifier: Modifier) {
         }
         marker(a, outsideColor, if ((a - b).getDistance() < 10.dp.toPx()) 9.dp.toPx() else 5.dp.toPx())
         marker(b, biteColor, 5.dp.toPx())
+    }
+}
+
+@Composable
+fun TuningEditor(tuning: Tuning, change: (Tuning) -> Unit) {
+    var side by rememberSaveable { mutableStateOf(Side.Bite) }
+    val power = tuning[side]
+    ModeChoices(tuning.mode) { change(tuning.copy(mode = it)) }
+    Choices(Side.entries.map { it.label }, side.ordinal) { side = Side.entries[it] }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PowerControl(Modifier.weight(1.5f), "扫动力度", power.sweep, arc = true) {
+            change(tuning.change(side, power.copy(sweep = it)))
+        }
+        PowerControl(Modifier.weight(1f), "振动力度", power.vibration, arc = false) {
+            change(tuning.change(side, power.copy(vibration = it)))
+        }
+    }
+    Text("左右拖动弧线调节扫动，上下拖动竖条调节振动。0–100 为本地预览刻度，不对应实机档位。",
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = { change(tuning.resetMode()) }) { Text("重置本模式两种牙面") }
+        Spacer(Modifier.weight(1f))
+        Text("仅预览", color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+internal fun dialValue(arc: Boolean, x: Float, y: Float, width: Float, height: Float, inset: Float): Int {
+    val value = if (arc) {
+        val radius = min(width / 2 - inset, height * .74f)
+        val originY = (height + radius) / 2
+        val angle = atan2(abs(x - width / 2), originY - y)
+        (angle * 180 / PI.toFloat() - 6) / 64
+    } else 1 - (y - inset) / (height - 2 * inset)
+    return (value.coerceIn(0f, 1f) * 100).roundToInt()
+}
+
+@Composable
+private fun PowerControl(modifier: Modifier, label: String, value: Int, arc: Boolean, onChange: (Int) -> Unit) {
+    val active = MaterialTheme.colorScheme.primary
+    val latest by rememberUpdatedState(onChange)
+    Column(modifier.background(active.copy(.07f), RoundedCornerShape(24.dp)).padding(vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Label(label)
+        Text(value.toString(), fontWeight = FontWeight.Bold, color = active, fontSize = 28.sp, lineHeight = 36.sp)
+        Canvas(Modifier.fillMaxWidth().height(142.dp).semantics {
+            contentDescription = label
+            progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), 0f..100f, 99)
+            setProgress { latest(it.roundToInt().coerceIn(0, 100)); true }
+        }.pointerInput(arc) {
+            val inset = 18.dp.toPx()
+            fun update(point: Offset, bounds: IntSize) {
+                latest(dialValue(arc, point.x, point.y, bounds.width.toFloat(), bounds.height.toFloat(), inset))
+            }
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                down.consume()
+                update(down.position, size)
+                drag(down.id) { it.consume(); update(it.position, size) }
+            }
+        }) {
+            val inset = 18.dp.toPx()
+            val h = size.height
+            val w = size.width
+            fun handle(p: Offset) {
+                drawCircle(active, 13.dp.toPx(), p)
+                drawCircle(Color.White, 8.dp.toPx(), p)
+            }
+            if (arc) {
+                val r = min(w / 2 - inset, h * .74f).coerceAtLeast(1f)
+                val origin = Offset(w / 2, (h + r) / 2)
+                fun segment(degrees: Float, color: Color) {
+                    drawArc(color, 270f - degrees, 2f * degrees, false,
+                        origin - Offset(r, r), Size(2 * r, 2 * r),
+                        style = Stroke(13.dp.toPx(), cap = StrokeCap.Round))
+                }
+                val degrees = 6f + value * .64f
+                segment(70f, active.copy(.17f))
+                segment(degrees, active)
+                val angle = degrees * PI.toFloat() / 180
+                for (sign in listOf(-1, 1)) {
+                    handle(origin + Offset(sign * r * sin(angle), -r * cos(angle)))
+                }
+                repeat(5) { index ->
+                    val bar = (6 + (2 - abs(index - 2)) * 4).dp.toPx()
+                    val mid = origin + Offset((index - 2) * 7.dp.toPx(), -6.dp.toPx())
+                    drawLine(active, mid - Offset(0f, bar / 2), mid + Offset(0f, bar / 2), 3.dp.toPx(), StrokeCap.Round)
+                }
+            } else {
+                val bottom = Offset(w / 2, h - inset)
+                val thumb = Offset(w / 2, h - inset - (h - 2 * inset) * value / 100f)
+                drawLine(active.copy(.17f), bottom, Offset(w / 2, inset), 16.dp.toPx(), StrokeCap.Round)
+                drawLine(active, bottom, thumb, 16.dp.toPx(), StrokeCap.Round)
+                handle(thumb)
+            }
+        }
+        Row {
+            TextButton(onClick = { onChange(value - 1) }, enabled = value > 0,
+                modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { Text("−", fontSize = 24.sp) }
+            TextButton(onClick = { onChange(value + 1) }, enabled = value < 100,
+                modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { Text("+", fontSize = 24.sp) }
+        }
     }
 }
