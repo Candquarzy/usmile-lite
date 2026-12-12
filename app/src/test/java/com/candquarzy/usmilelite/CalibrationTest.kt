@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CalibrationTest {
+    @Test fun outsideSweepCanReturnToHigherSettingWithoutChangingVibration() {
+        val lower = Calibration.changeSweep(Side.Outside, initial.outside, 16f)
+        assertEquals(DevicePower(12f, 195f, 16f, 5.6f, 68), lower)
+        val edited = Calibration.adjusted(initial, Side.Outside, lower)!!
+        assertEquals(initial.bite, edited.bite)
+        assertEquals(initial, Calibration.adjusted(edited, Side.Outside, initial.outside))
+    }
+
     private val initial = DeviceTuning(Calibration.options(Side.Outside).last(), Calibration.options(Side.Bite).last())
 
     @Test fun sweepUsesNearestKnownVibrationAndCanReturnToOriginal() {

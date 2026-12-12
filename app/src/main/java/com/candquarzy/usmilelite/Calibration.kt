@@ -31,6 +31,7 @@ internal object Calibration {
     private val outside = listOf(
         power(32, 9f, 4.6f, 4.4f),
         power(58, 14f, 12f, 5.2f),
+        power(68, 16f, 12f, 5.6f),
         power(71, 18f, 4.5f, 6f),
         power(72, 18f, 5.8f, 6f),
         power(73, 18f, 7f, 6f),
