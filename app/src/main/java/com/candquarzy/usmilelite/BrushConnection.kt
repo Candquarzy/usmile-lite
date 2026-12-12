@@ -1,0 +1,111 @@
+package com.candquarzy.usmilelite
+
+import android.Manifest.permission.*
+import android.annotation.SuppressLint
+import android.app.Application
+import android.bluetooth.*
+import android.bluetooth.le.*
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import androidx.lifecycle.AndroidViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+val permissions = if (Build.VERSION.SDK_INT >= 31) {
+    arrayOf(BLUETOOTH_SCAN, BLUETOOTH_CONNECT)
+} else arrayOf(ACCESS_FINE_LOCATION)
+
+// All state transitions, including callbacks from the Bluetooth stack, run on main.
+@SuppressLint("MissingPermission")
+class BrushConnection(private val app: Application) : AndroidViewModel(app) {
+    private val adapter get() = app.getSystemService(BluetoothManager::class.java)?.adapter
+    private val main = Handler(Looper.getMainLooper())
+    private val mutable = MutableStateFlow(Screen())
+    val screen = mutable.asStateFlow()
+    private var current by mutable::value
+    private var scanCallback: ScanCallback? = null
+    private var scanner: BluetoothLeScanner? = null
+    private var timeout: Runnable? = null
+
+    private fun deadline(seconds: Long, action: () -> Unit) {
+        cancelDeadline()
+        timeout = Runnable(action).also { main.postDelayed(it, seconds * 1000) }
+    }
+
+    private fun cancelDeadline() {
+        timeout?.let { main.removeCallbacks(it) }
+        timeout = null
+    }
+
+    fun permitted() = permissions.all { app.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+    private fun guarded(block: () -> Unit) {
+        try {
+            if (permitted()) block() else reset("请在应用设置中允许蓝牙扫描和连接。")
+        } catch (_: SecurityException) {
+            reset("蓝牙权限已失效，请重新授权。")
+        } catch (_: IllegalStateException) {
+            reset("蓝牙暂不可用，请确认蓝牙已开启。")
+        }
+    }
+
+    fun scan() {
+        reset()
+        guarded {
+            val radio = adapter ?: return@guarded reset("本机不支持蓝牙。")
+            val le = radio.bluetoothLeScanner ?: return@guarded reset("请开启手机蓝牙后重试。")
+            if (Build.VERSION.SDK_INT in 28..30 &&
+                app.getSystemService(LocationManager::class.java)?.isLocationEnabled == false
+            ) return@guarded reset("此版本 Android 需要开启定位服务才能扫描蓝牙。")
+            current = Screen(phase = Phase.Scanning)
+            val callback = object : ScanCallback() {
+                override fun onScanResult(callbackType: Int, result: ScanResult) {
+                    main.post {
+                        if (scanCallback !== this || !result.isConnectable) return@post
+                        guarded {
+                            val name = result.scanRecord?.deviceName ?: result.device.name ?: "未命名设备"
+                            val item = Nearby(name, result.device.address, result.rssi)
+                            val list = current.devices.filterNot { it.address == item.address } + item
+                            current = current.copy(devices = list.sortedByDescending { it.suggested })
+                        }
+                    }
+                }
+
+                override fun onScanFailed(errorCode: Int) {
+                    main.post {
+                        if (scanCallback === this) reset("扫描失败（$errorCode），请稍后再试。")
+                    }
+                }
+            }
+            scanner = le
+            scanCallback = callback
+            le.startScan(null, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), callback)
+            deadline(12) { finishScan() }
+        }
+    }
+
+    private fun stopScan() {
+        val callback = scanCallback ?: return
+        scanCallback = null
+        runCatching { scanner?.stopScan(callback) }
+        scanner = null
+        cancelDeadline()
+    }
+
+    fun finishScan() {
+        stopScan()
+        if (current.devices.isEmpty()) reset("未发现设备，请唤醒牙刷并关闭官方 App 后重试。")
+        else current = current.copy(phase = Phase.Selection)
+    }
+
+    fun reset(note: String? = null) {
+        stopScan()
+        cancelDeadline()
+        current = Screen(note = note)
+    }
+
+    override fun onCleared() = reset()
+}
