@@ -1,6 +1,6 @@
 package com.candquarzy.usmilelite
 
-data class BrushSettings(val mode: Mode, val duration: Int) {
+data class BrushSettings(val mode: Mode, val duration: Int, val battery: Int?) {
     companion object {
         fun parse(response: ByteArray): BrushSettings? = runCatching {
             val entries = P20Protocol.payload(response, P20Protocol.SETTINGS)
@@ -13,7 +13,8 @@ data class BrushSettings(val mode: Mode, val duration: Int) {
                 3 -> Mode.Gentle
                 else -> error("Unknown mode")
             }
-            BrushSettings(mode, seconds)
+            val battery = entries.singleOrNull { it.int(1) == 10 }?.int(11)?.takeIf { it in 0..100 }
+            BrushSettings(mode, seconds, battery)
         }.getOrNull()
     }
 }

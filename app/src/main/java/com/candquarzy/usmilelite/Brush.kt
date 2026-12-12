@@ -64,7 +64,8 @@ data class Screen(
 ) {
     val modelText get() = fieldText(info.model, fields[MODEL])
     val firmwareText get() = fieldText(info.firmware, fields[FIRMWARE])
-    val batteryText get() = fieldText(info.battery?.let { "$it%" }, fields[LEVEL])
+    val battery get() = actual?.battery ?: info.battery
+    val batteryText get() = fieldText(battery?.let { "$it%" }, fields[LEVEL])
 
     fun report() = """
         型号：$modelText

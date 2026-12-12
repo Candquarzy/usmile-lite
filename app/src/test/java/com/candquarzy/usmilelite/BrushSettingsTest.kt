@@ -7,6 +7,8 @@ class BrushSettingsTest {
     @Test fun settingsRequireKnownModeAndDuration() {
         val sample = hex("08063a1a1205080110b4011204080218011204080a583e12050814a80100")
         assertEquals(Mode.Daily, BrushSettings.parse(sample)?.mode)
+        assertEquals(62, BrushSettings.parse(sample)?.battery)
+        assertNull(BrushSettings.parse(sample.clone().also { it[22] = 101 })?.battery)
         assertEquals(180, BrushSettings.parse(sample)?.duration)
         assertNull(BrushSettings.parse(sample.copyOf(12)))
         assertNull(BrushSettings.parse(sample.clone().also { it[16] = 9 }))
