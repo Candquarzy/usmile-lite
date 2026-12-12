@@ -55,7 +55,7 @@ fun DeviceOptions(
 private fun DividerLine() = HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f))
 
 @Composable
-private fun OptionRow(
+internal fun OptionRow(
     icon: Symbol, label: String, modifier: Modifier = Modifier, action: @Composable RowScope.() -> Unit,
 ) {
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -103,7 +103,7 @@ private fun Metric(
 }
 
 @Composable
-fun DurationEditor(seconds: Int, onSave: (Int) -> Unit) {
+fun DurationEditor(seconds: Int, live: Boolean, onSave: (Int) -> Unit) {
     var draft by rememberSaveable { mutableIntStateOf(seconds) }
     Column(Modifier.selectableGroup()) {
         durations.forEach { value ->
@@ -116,7 +116,7 @@ fun DurationEditor(seconds: Int, onSave: (Int) -> Unit) {
         }
     }
     Button(onClick = { onSave(draft) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-        Text("确认预览时长")
+        Text(if (live) "同步到牙刷" else "确认预览时长")
     }
 }
 

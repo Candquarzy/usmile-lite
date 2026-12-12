@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BrushSettingsTest {
+    @Test fun durationRangeAndEncoding() {
+        assertTrue(runCatching { BrushCommands.duration(149) }.isFailure)
+        assertArrayEquals(hex("000807420712050801109601d2"), P20Protocol.packets(BrushCommands.duration(150)).single())
+        assertArrayEquals(hex("00080742071205080110b40156"), P20Protocol.packets(BrushCommands.duration(180)).single())
+        for (seconds in durations) {
+            val group = P20Protocol.payload(BrushCommands.duration(seconds), 7).single()
+            assertEquals(seconds, P20Protocol.fields(group.bytes!!).int(2))
+        }
+    }
+
     @Test fun modeValuesFollowDeviceOrder() {
         val samples = mapOf(
             Mode.Gentle to "000807420612040802180352",

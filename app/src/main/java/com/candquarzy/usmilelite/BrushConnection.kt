@@ -285,6 +285,12 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun setDuration(seconds: Int) {
+        if (seconds in durations && current.actual?.duration != seconds) {
+            applySetting(BrushCommands.duration(seconds)) { it.duration == seconds }
+        }
+    }
+
     fun selectMode(mode: Mode) {
         if (current.actual?.mode != mode) {
             applySetting(BrushCommands.mode(mode)) { it.mode == mode }

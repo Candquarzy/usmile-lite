@@ -1,5 +1,6 @@
 package com.candquarzy.usmilelite
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -8,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnection) {
+fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnection, onDuration: () -> Unit) {
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label("清洁模式", Modifier.weight(1f))
@@ -19,6 +20,11 @@ fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnecti
         Choices(Mode.entries.map { it.label }, actual.mode.ordinal, enabled = !busy) {
             connection.selectMode(Mode.entries[it])
         }
-        Text("${actual.mode.label}清洁  ·  ${durationLabel(actual.duration)}")
+    }
+    Panel {
+        OptionRow(Symbol.Timer, "刷牙时长", Modifier.clickable(enabled = !busy, onClick = onDuration)) {
+            Text(durationLabel(actual.duration), color = MaterialTheme.colorScheme.primary)
+            Glyph(Symbol.Arrow)
+        }
     }
 }

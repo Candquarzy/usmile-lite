@@ -88,7 +88,7 @@ fun Dashboard(
             }
             if (searching) Devices(screen, scan, connection::connect)
             if (live != null) {
-                LiveControls(live, screen.syncing, connection)
+                LiveControls(live, screen.syncing, connection, onDuration = { sheet = Sheet.Duration })
             } else if (connected) {
                 Panel {
                     Label("只读连接")
@@ -116,7 +116,10 @@ fun Dashboard(
     DetailSheet(open, onClose = { sheet = null }) {
         when (open) {
             Sheet.Tune -> TuningEditor(tuning) { tuning = it }
-            Sheet.Duration -> DurationEditor(duration) { duration = it; sheet = null }
+            Sheet.Duration -> DurationEditor(live?.duration ?: duration, live != null) {
+                if (live != null) connection.setDuration(it) else duration = it
+                sheet = null
+            }
             Sheet.Head -> HeadDetail(fresh) { fresh = true; sheet = null }
             Sheet.Reset -> {
                 Text("恢复本地示例的三组参数、旅行模式、刷牙时长、惯用手和刷头状态。不会更改牙刷。")

@@ -9,6 +9,11 @@ internal val Mode.wireId get() = when (this) {
 internal object BrushCommands {
     private fun setting(entry: ByteArray) = P20Protocol.message(7, P20Protocol.group(2, entry))
 
+    fun duration(seconds: Int): ByteArray {
+        require(seconds in durations)
+        return setting(P20Protocol.uint(1, 1) + P20Protocol.uint(2, seconds))
+    }
+
     fun mode(mode: Mode) = setting(P20Protocol.uint(1, 2) + P20Protocol.uint(3, mode.wireId))
 }
 
