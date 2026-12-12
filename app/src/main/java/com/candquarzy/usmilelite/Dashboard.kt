@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 enum class Sheet(val label: String) {
-    Tune("自定义调节"), Duration("刷牙时长"),
+    Tune("自定义调节"), Duration("刷牙时长"), Report("刷牙报告"),
 }
 
 private val tuningSaver = Saver<Tuning, IntArray>({ it.encode() }, { Tuning.decode(it) })
@@ -102,6 +102,7 @@ fun Dashboard(
         when (open) {
             Sheet.Tune -> TuningEditor(tuning) { tuning = it }
             Sheet.Duration -> DurationEditor(duration) { duration = it; sheet = null }
+            Sheet.Report -> ReportDetail()
 
         }
     }

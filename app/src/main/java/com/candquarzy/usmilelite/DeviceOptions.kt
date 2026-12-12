@@ -39,6 +39,12 @@ fun DeviceOptions(
             Switch(travel, onCheckedChange = null)
         }
     }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Metric(Modifier.weight(1f), Symbol.Chart, "刷牙报告", "92 分", "2:50  ·  覆盖 96%", false) {
+            onSelect(Sheet.Report)
+        }
+
+    }
     Text("预览仅在本机演示，不会写入牙刷。", Modifier.padding(horizontal = 6.dp),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -59,6 +65,27 @@ private fun OptionRow(
 }
 
 @Composable
+private fun Metric(
+    modifier: Modifier, icon: Symbol, title: String, value: String, caption: String,
+    warm: Boolean, onClick: () -> Unit,
+) {
+    Surface(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(26.dp),
+        color = if (warm) Color(0xffffe3c9) else Color(0xffe0e4ff),
+        contentColor = if (warm) Color(0xff5c3715) else Color(0xff29366c)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Glyph(icon)
+                Spacer(Modifier.width(5.dp))
+                Label(title, Modifier.weight(1f))
+                Text("示例", style = MaterialTheme.typography.labelSmall)
+            }
+            Text(value, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
+            Text(caption, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
 fun DurationEditor(seconds: Int, onSave: (Int) -> Unit) {
     var draft by rememberSaveable { mutableIntStateOf(seconds) }
     Column(Modifier.selectableGroup()) {
@@ -74,4 +101,13 @@ fun DurationEditor(seconds: Int, onSave: (Int) -> Unit) {
     Button(onClick = { onSave(draft) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Text("确认预览时长")
     }
+}
+
+@Composable
+fun ReportDetail() {
+    Text("示例报告，未读取真实刷牙记录。")
+    Label("本次评分　92 分")
+    Label("刷牙时长　2 分 50 秒")
+    Label("覆盖范围　96%")
+    LinearProgressIndicator(progress = { .96f }, modifier = Modifier.fillMaxWidth())
 }
