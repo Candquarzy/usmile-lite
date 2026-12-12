@@ -62,7 +62,13 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
             if (Build.VERSION.SDK_INT in 28..30 &&
                 app.getSystemService(LocationManager::class.java)?.isLocationEnabled == false
             ) return@guarded reset("此版本 Android 需要开启定位服务才能扫描蓝牙。")
-            current = Screen(phase = Phase.Scanning)
+            // A connected brush may stop advertising. Use the platform list, then
+            // let the user select it before opening our own read-only GATT client.
+            val connected = app.getSystemService(BluetoothManager::class.java)
+                .getConnectedDevices(BluetoothProfile.GATT)
+                .map { Nearby(it.name ?: "未命名设备", it.address, null) }
+                .filter { it.suggested }
+            current = Screen(phase = Phase.Scanning, devices = connected)
             val callback = object : ScanCallback() {
                 override fun onScanResult(callbackType: Int, result: ScanResult) {
                     main.post {
@@ -70,7 +76,10 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
                         guarded {
                             val name = result.scanRecord?.deviceName ?: result.device.name ?: "未命名设备"
                             val item = Nearby(name, result.device.address, result.rssi)
-                            val list = current.devices.filterNot { it.address == item.address } + item
+                            val index = current.devices.indexOfFirst { it.address == item.address }
+                            if (index >= 0 && current.devices[index].signal == null) return@guarded
+                            val list = current.devices.toMutableList()
+                            if (index < 0) list.add(item) else list[index] = item
                             current = current.copy(devices = list.sortedByDescending { it.suggested })
                         }
                     }

@@ -102,7 +102,8 @@ internal fun Devices(screen: Screen, scan: () -> Unit, connect: (Nearby) -> Unit
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
-                    Text("地址末尾 ${item.address.takeLast(5)}  ·  ${item.signal} dBm", fontSize = 13.sp)
+                    val detail = item.signal?.let { "$it dBm" } ?: "手机已连接"
+                    Text("地址末尾 ${item.address.takeLast(5)}  ·  $detail", fontSize = 13.sp)
                 }
                 Text("连接", color = MaterialTheme.colorScheme.primary)
             }

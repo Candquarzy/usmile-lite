@@ -4,7 +4,7 @@ import java.util.UUID
 
 enum class Phase { Idle, Scanning, Selection, Connecting, Reading, Connected }
 
-data class Nearby(val name: String, val address: String, val signal: Int) {
+data class Nearby(val name: String, val address: String, val signal: Int?) {
     val suggested get() = listOf("usmile", "笑容加", "p20").any { name.contains(it, ignoreCase = true) }
 }
 
