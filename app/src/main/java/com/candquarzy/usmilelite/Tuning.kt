@@ -48,3 +48,6 @@ data class Tuning(
         )
     }
 }
+
+val durations = listOf(120, 150, 180, 210, 240)
+fun durationLabel(seconds: Int) = "${seconds / 60} 分钟" + if (seconds % 60 == 0) "" else " ${seconds % 60} 秒"

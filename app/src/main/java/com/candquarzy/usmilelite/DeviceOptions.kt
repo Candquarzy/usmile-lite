@@ -1,0 +1,67 @@
+package com.candquarzy.usmilelite
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun DeviceOptions(
+    duration: Int,
+    onSelect: (Sheet) -> Unit,
+) {
+    Panel {
+        OptionRow(Symbol.Timer, "刷牙时长", Modifier.clickable { onSelect(Sheet.Duration) }) {
+            Text(durationLabel(duration), color = MaterialTheme.colorScheme.primary)
+            Glyph(Symbol.Arrow)
+        }
+
+    }
+    Text("预览仅在本机演示，不会写入牙刷。", Modifier.padding(horizontal = 6.dp),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun DividerLine() = HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f))
+
+@Composable
+private fun OptionRow(
+    icon: Symbol, label: String, modifier: Modifier = Modifier, action: @Composable RowScope.() -> Unit,
+) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Glyph(icon, MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.width(12.dp))
+        Label(label, Modifier.weight(1f))
+        action()
+    }
+}
+
+@Composable
+fun DurationEditor(seconds: Int, onSave: (Int) -> Unit) {
+    var draft by rememberSaveable { mutableIntStateOf(seconds) }
+    Column(Modifier.selectableGroup()) {
+        durations.forEach { value ->
+            Row(Modifier.fillMaxWidth().selectable(value == draft, role = Role.RadioButton,
+                onClick = { draft = value }).heightIn(min = 54.dp), verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(value == draft, onClick = null)
+                Spacer(Modifier.width(12.dp))
+                Text(durationLabel(value))
+            }
+        }
+    }
+    Button(onClick = { onSave(draft) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Text("确认预览时长")
+    }
+}

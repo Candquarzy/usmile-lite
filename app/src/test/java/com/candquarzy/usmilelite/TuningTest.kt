@@ -41,6 +41,12 @@ class TuningTest {
         assertEquals(0, slider(154f))
     }
 
+    @Test fun durationsUseTheObservedHalfMinuteSteps() {
+        assertEquals((120..240 step 30).toList(), durations)
+        assertEquals("2 分钟 30 秒", durationLabel(150))
+        assertEquals("3 分钟", durationLabel(180))
+    }
+
     @Test fun omitUnknownOrInvalidStandardFields() {
         assertEquals(62, BrushInfo().decode(LEVEL, byteArrayOf(62)).battery)
         assertNull(BrushInfo().decode(LEVEL, byteArrayOf(-1)).battery)

@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 enum class Sheet(val label: String) {
-    Tune("自定义调节"),
+    Tune("自定义调节"), Duration("刷牙时长"),
 }
 
 private val tuningSaver = Saver<Tuning, IntArray>({ it.encode() }, { Tuning.decode(it) })
@@ -30,6 +30,7 @@ fun Dashboard(
 ) {
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var tuning by rememberSaveable(stateSaver = tuningSaver) { mutableStateOf(Tuning()) }
+    var duration by rememberSaveable { mutableIntStateOf(180) }
     val phase = screen.phase
     val preview = phase == Phase.Idle
     val searching = phase == Phase.Scanning || phase == Phase.Selection
@@ -79,7 +80,8 @@ fun Dashboard(
                 searching -> Devices(screen, scan, connection::connect)
                 preview -> {
                     ModePanel(tuning, { tuning = tuning.copy(mode = it) }, { sheet = Sheet.Tune })
-
+                    DeviceOptions(duration,
+                        onSelect = { sheet = it })
                 }
                 connected -> {
                     Panel {
@@ -97,6 +99,7 @@ fun Dashboard(
     DetailSheet(open, onClose = { sheet = null }) {
         when (open) {
             Sheet.Tune -> TuningEditor(tuning) { tuning = it }
+            Sheet.Duration -> DurationEditor(duration) { duration = it; sheet = null }
 
         }
     }
