@@ -26,5 +26,15 @@ fun LiveControls(actual: BrushSettings, busy: Boolean, connection: BrushConnecti
             Text(durationLabel(actual.duration), color = MaterialTheme.colorScheme.primary)
             Glyph(Symbol.Arrow)
         }
+        actual.left?.let { isLeft ->
+            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f))
+            OptionRow(Symbol.Hand, "惯用手") {
+                Box(Modifier.width(134.dp)) {
+                    Choices(listOf("左", "右"), if (isLeft) 0 else 1, enabled = !busy) {
+                        connection.setHand(it == 0)
+                    }
+                }
+            }
+        }
     }
 }

@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BrushSettingsTest {
+    @Test fun handFlagUsesProtobufDefaultForRight() {
+        assertArrayEquals(hex("000832920300aa"), P20Protocol.packets(BrushCommands.hand(false)).single())
+        assertArrayEquals(hex("000832920302080192"), P20Protocol.packets(BrushCommands.hand(true)).single())
+        assertEquals(true, BrushSettings.parseHand(P20Protocol.message(49, hex("08012804"))))
+        assertEquals(false, BrushSettings.parseHand(P20Protocol.message(49, hex("2804"))))
+        assertNull(BrushSettings.parseHand(P20Protocol.message(49, hex("0803"))))
+    }
+
     @Test fun durationRangeAndEncoding() {
         assertTrue(runCatching { BrushCommands.duration(149) }.isFailure)
         assertArrayEquals(hex("000807420712050801109601d2"), P20Protocol.packets(BrushCommands.duration(150)).single())

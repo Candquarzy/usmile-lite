@@ -256,7 +256,9 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
         link?.exchange(P20Protocol.readSettings) { response ->
             val settings = BrushSettings.parse(response)
             if (settings == null) unavailable("设备设置的格式暂不支持。")
-            else publish(settings, verify)
+            else link?.exchange(P20Protocol.readStatus) { reply ->
+                publish(settings.copy(left = BrushSettings.parseHand(reply)), verify)
+            }
         }
     }
 
@@ -283,6 +285,10 @@ class BrushConnection(private val app: Application) : AndroidViewModel(app) {
             if (!receipt.contentEquals(message)) unavailable("设备未确认此次设置，请重新连接检查。")
             else readDevice(verify)
         }
+    }
+
+    fun setHand(left: Boolean) {
+        if (current.actual?.left == !left) applySetting(BrushCommands.hand(left)) { it.left == left }
     }
 
     fun setDuration(seconds: Int) {

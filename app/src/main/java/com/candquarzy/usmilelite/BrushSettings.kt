@@ -14,11 +14,25 @@ internal object BrushCommands {
         return setting(P20Protocol.uint(1, 1) + P20Protocol.uint(2, seconds))
     }
 
+    fun hand(left: Boolean) = P20Protocol.message(50,
+        if (left) P20Protocol.uint(1, 1) else byteArrayOf())
+
     fun mode(mode: Mode) = setting(P20Protocol.uint(1, 2) + P20Protocol.uint(3, mode.wireId))
 }
 
-data class BrushSettings(val mode: Mode, val duration: Int, val battery: Int?) {
+data class BrushSettings(val mode: Mode, val duration: Int, val battery: Int?, val left: Boolean? = null) {
     companion object {
+        fun parseHand(response: ByteArray): Boolean? = runCatching {
+            val fields = P20Protocol.payload(response, P20Protocol.STATUS)
+            require(fields.isNotEmpty())
+            when (fields.int(1)) {
+                1 -> true
+                0 -> false
+                null -> if (fields.none { it.id == 1 }) false else null
+                else -> null
+            }
+        }.getOrNull()
+
         fun parse(response: ByteArray): BrushSettings? = runCatching {
             val entries = P20Protocol.payload(response, P20Protocol.SETTINGS)
                 .filter { it.id == 2 }.map { P20Protocol.fields(requireNotNull(it.bytes)) }

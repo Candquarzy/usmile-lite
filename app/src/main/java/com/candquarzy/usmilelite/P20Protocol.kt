@@ -67,8 +67,14 @@ internal object P20Protocol {
 
     fun uint(id: Int, value: Int) = number(id * 8) + number(value)
     fun group(id: Int, body: ByteArray) = number(id * 8 + 2) + number(body.size) + body
+    private fun payloadId(command: Int) = when (command) {
+        6, 7, 14, 15 -> command + 1
+        20, 21, 49, 50 -> command
+        else -> throw IllegalArgumentException("Unsupported command")
+    }
+
     fun message(command: Int, body: ByteArray? = null): ByteArray =
-        uint(1, command) + (body?.let { group(command + 1, it) } ?: byteArrayOf())
+        uint(1, command) + (body?.let { group(payloadId(command), it) } ?: byteArrayOf())
 
     val readSettings get() = message(SETTINGS, group(2, byteArrayOf()))
     val readStatus get() = message(STATUS)
@@ -111,7 +117,7 @@ internal object P20Protocol {
     fun payload(data: ByteArray, command: Int): List<Field> {
         val root = fields(data)
         require(root.single { it.id == 1 }.value == command.toLong())
-        return fields(requireNotNull(root.single { it.id == command + 1 }.bytes))
+        return fields(requireNotNull(root.single { it.id == payloadId(command) }.bytes))
     }
 }
 
