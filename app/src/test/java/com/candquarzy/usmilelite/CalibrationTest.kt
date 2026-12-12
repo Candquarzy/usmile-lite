@@ -4,6 +4,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CalibrationTest {
+    @Test fun eachObservedModeCanChangeOutsideVibrationWithoutMovingSweep() {
+        val options = Calibration.options(Side.Outside)
+        for ((lower, upper) in listOf(31 to 32, 55 to 58, 77 to 78)) {
+            val from = options.single { it.level == upper }
+            val to = options.single { it.level == lower }
+            val before = initial.copy(outside = from)
+            val after = Calibration.adjusted(before, Side.Outside, to)!!
+            assertEquals(from.sweep, after.outside.sweep)
+            assertTrue(after.outside.vibration < from.vibration)
+            assertEquals(before, Calibration.adjusted(after, Side.Outside, from))
+        }
+    }
+
     @Test fun outsideSweepCanReturnToHigherSettingWithoutChangingVibration() {
         val lower = Calibration.changeSweep(Side.Outside, initial.outside, 16f)
         assertEquals(DevicePower(12f, 195f, 16f, 5.6f, 68), lower)
