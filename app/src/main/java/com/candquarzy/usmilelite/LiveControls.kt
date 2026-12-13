@@ -1,10 +1,5 @@
 package com.candquarzy.usmilelite
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,9 +30,8 @@ fun LiveControls(
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     for (side in Side.entries) {
                         val p = tuning[side]
-                        val dot = if (side == Side.Outside) outsideColor else biteColor
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(9.dp).background(dot, CircleShape))
+                            SideMarker(side)
                             Spacer(Modifier.width(6.dp))
                             Text("${side.label}  ${p.sweep} / ${p.vibration}", style = MaterialTheme.typography.bodyMedium)
                         }
@@ -57,30 +51,8 @@ fun LiveControls(
             }
         } ?: Text("未读取到此模式的牙面参数，暂时无法调节力度。")
     }
-    Panel {
-        OptionRow(Symbol.Timer, "刷牙时长", Modifier.clickable(enabled = !busy, onClick = onDuration)) {
-            Text(durationLabel(actual.duration), color = MaterialTheme.colorScheme.primary)
-            Glyph(Symbol.Arrow)
-        }
-        actual.left?.let { isLeft ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f))
-            OptionRow(Symbol.Hand, "惯用手") {
-                Box(Modifier.width(134.dp)) {
-                    Choices(listOf("左", "右"), if (isLeft) 0 else 1, enabled = !busy) {
-                        connection.setHand(it == 0)
-                    }
-                }
-            }
-        }
-        actual.travel?.let { enabled ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f))
-            OptionRow(Symbol.Plane, "旅行模式", Modifier.toggleable(
-                enabled, enabled = !busy, role = Role.Switch, onValueChange = connection::setTravel,
-            )) {
-                Switch(enabled, onCheckedChange = null, enabled = !busy)
-            }
-        }
-    }
+    DevicePreferences(actual.duration, actual.left, actual.travel, enabled = !busy, onDuration = onDuration,
+        onHand = connection::setHand, onTravel = connection::setTravel)
 }
 
 @Composable

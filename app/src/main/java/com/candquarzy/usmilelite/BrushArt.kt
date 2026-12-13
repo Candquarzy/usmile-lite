@@ -1,6 +1,7 @@
 package com.candquarzy.usmilelite
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -16,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 // Draw the handle in a 160 x 176 viewport. Its lower end bleeds into the card edge.
 @Composable
 fun BrushArt(modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
     Canvas(modifier) {
         val unit = minOf(size.width / 160f, size.height / 176f)
         withTransform({
@@ -24,9 +26,9 @@ fun BrushArt(modifier: Modifier) {
         }) {
             val ice = Color(0xffe4fff1)
             val teal = Color(0xff52b7a1)
-            drawCircle(teal.copy(.23f), 83f, Offset(101f, 113f))
-            drawCircle(ice.copy(.42f), 69f, Offset(101f, 113f), style = Stroke(1.3f))
-            drawCircle(ice.copy(.32f), 98f, Offset(101f, 113f), style = Stroke(1.3f))
+            drawCircle(colors.primary.copy(.16f), 83f, Offset(101f, 113f))
+            drawCircle(colors.onPrimaryContainer.copy(.24f), 69f, Offset(101f, 113f), style = Stroke(1.3f))
+            drawCircle(colors.onPrimaryContainer.copy(.16f), 98f, Offset(101f, 113f), style = Stroke(1.3f))
             fun spark(x: Float, y: Float, r: Float) {
                 drawPath(Path().apply {
                     moveTo(x, y - r)
@@ -34,7 +36,7 @@ fun BrushArt(modifier: Modifier) {
                     quadraticTo(x, y, x, y + r)
                     quadraticTo(x, y, x - r, y)
                     quadraticTo(x, y, x, y - r)
-                }, Color.White)
+                }, colors.onPrimaryContainer.copy(.8f))
             }
             spark(43f, 43f, 10f)
             spark(31f, 57f, 4f)
@@ -71,7 +73,7 @@ fun BrushArt(modifier: Modifier) {
                     cubicTo(110f, 109f, 109f, 101f, 97f, 90f)
                     close()
                 }
-                withTransform({ translate(4f, 5f) }) { drawPath(body, Color(0x20013434)) }
+                withTransform({ translate(4f, 5f) }) { drawPath(body, colors.scrim.copy(.13f)) }
                 drawPath(body, shell)
                 drawLine(Color(0xff9e6963), Offset(69f, 90f), Offset(97f, 90f), 1.8f)
                 drawRoundRect(Color(0xff403336), Offset(67f, 109f), Size(32f, 82f), CornerRadius(16f))

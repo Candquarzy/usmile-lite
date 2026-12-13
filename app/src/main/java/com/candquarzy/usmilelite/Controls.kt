@@ -26,8 +26,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.*
 
-internal val outsideColor = Color(0xff435acb)
-internal val biteColor = Color(0xffc44e28)
+@Composable
+internal fun SideMarker(side: Side) {
+    val colors = MaterialTheme.colorScheme
+    val outside = side == Side.Outside
+    Box(Modifier.size(9.dp).background(
+        if (outside) colors.primary else colors.tertiary,
+        if (outside) CircleShape else RoundedCornerShape(2.dp),
+    ))
+}
 
 @Composable
 internal fun ModePanel(tuning: Tuning, select: (Mode) -> Unit, open: () -> Unit) {
@@ -47,7 +54,7 @@ internal fun ModePanel(tuning: Tuning, select: (Mode) -> Unit, open: () -> Unit)
                 for (side in Side.entries) {
                     val p = tuning[side].power
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(9.dp).background(if (side == Side.Outside) outsideColor else biteColor, CircleShape))
+                        SideMarker(side)
                         Spacer(Modifier.width(6.dp))
                         Text("${side.label}   ${p.sweep} / ${p.vibration}", style = MaterialTheme.typography.bodyMedium)
                     }
@@ -78,8 +85,9 @@ internal fun PowerMap(outer: DevicePower, bite: DevicePower, modifier: Modifier)
     val y by animateFloatAsState(outer.sweep.coerceIn(0f, 22f) / 22f)
     val u by animateFloatAsState(bite.vibration.coerceIn(0f, 14.4f) / 14.4f)
     val v by animateFloatAsState(bite.sweep.coerceIn(0f, 22f) / 22f)
-    val ink = MaterialTheme.colorScheme.primary
-    Canvas(modifier.background(ink.copy(.08f), RoundedCornerShape(20.dp)).padding(10.dp)) {
+    val colors = MaterialTheme.colorScheme
+    val ink = colors.primary
+    Canvas(modifier.background(colors.surface, RoundedCornerShape(20.dp)).padding(10.dp)) {
         val w = size.width
         val h = size.height
         val gridWidth = 1.dp.toPx()
@@ -91,13 +99,18 @@ internal fun PowerMap(outer: DevicePower, bite: DevicePower, modifier: Modifier)
         val a = Offset(x * w, h * (1 - y))
         val b = Offset(u * w, h * (1 - v))
         drawLine(ink.copy(.35f), a, b, 2.dp.toPx())
-        fun marker(point: Offset, color: Color, radius: Float) {
-            drawCircle(color.copy(.14f), radius * 1.8f, point)
-            drawCircle(Color.White, radius + 1.5.dp.toPx(), point)
-            drawCircle(color, radius, point)
+        val near = (a - b).getDistance() < 12.dp.toPx()
+        val outerRadius = if (near) 10.dp.toPx() else 5.dp.toPx()
+        drawCircle(ink.copy(.14f), outerRadius + 4.dp.toPx(), a)
+        drawCircle(colors.surface, outerRadius + 1.dp.toPx(), a)
+        drawCircle(ink, outerRadius, a)
+        fun square(color: Color, radius: Float) {
+            drawRoundRect(color, b - Offset(radius, radius), Size(radius * 2, radius * 2),
+                cornerRadius = CornerRadius(radius * .4f))
         }
-        marker(a, outsideColor, if ((a - b).getDistance() < 10.dp.toPx()) 9.dp.toPx() else 5.dp.toPx())
-        marker(b, biteColor, 5.dp.toPx())
+        square(colors.tertiary.copy(.14f), 9.dp.toPx())
+        square(colors.surface, 6.dp.toPx())
+        square(colors.tertiary, 4.5.dp.toPx())
     }
 }
 
@@ -160,9 +173,9 @@ private fun PowerControl(
     val warning = MaterialTheme.colorScheme.error
     val active = MaterialTheme.colorScheme.primary
     val onActive = MaterialTheme.colorScheme.onPrimary
-    val track = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceContainer, active, .22f)
+    val track = MaterialTheme.colorScheme.surfaceContainerHighest
     val latest by rememberUpdatedState(onChange)
-    Column(modifier.background(active.copy(.07f), RoundedCornerShape(24.dp)).padding(vertical = 14.dp),
+    Column(modifier.background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(24.dp)).padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Label(label)
         Text(display, fontWeight = FontWeight.Bold, color = active, fontSize = 28.sp, lineHeight = 36.sp)
@@ -197,7 +210,7 @@ private fun PowerControl(
             }
             fun handle(p: Offset) {
                 drawCircle(active, 13.dp.toPx(), p)
-                drawCircle(Color.White, 8.dp.toPx(), p)
+                drawCircle(onActive, 8.dp.toPx(), p)
             }
             if (arc) {
                 val r = min(w / 2 - inset, h * .74f).coerceAtLeast(1f)
@@ -211,7 +224,7 @@ private fun PowerControl(
                 if (warningAfter < scale) {
                     segment(70f, warning.copy(.35f))
                     segment(6f + (warningAfter + .5f) / scale * 64f, track)
-                } else segment(70f, active.copy(.17f))
+                } else segment(70f, track)
                 segment(degrees, active)
                 for (i in 0..scale) {
                     val theta = (6f + i * 64f / scale) * PI.toFloat() / 180

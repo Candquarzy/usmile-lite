@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
+import androidx.core.content.edit
 import androidx.core.view.WindowCompat
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
@@ -88,8 +89,12 @@ internal fun ComponentActivity.UsmileTheme(content: @Composable (Appearance, (Ap
     MaterialExpressiveTheme(colorScheme = colors) {
         content(appearance) { next ->
             appearance = next
-            prefs.edit().putString("mode", next.mode.name).putString("accent", next.accent.name)
-                .putString("style", next.style.name).putString("spec", next.spec.name).apply()
+            prefs.edit {
+                putString("mode", next.mode.name)
+                putString("accent", next.accent.name)
+                putString("style", next.style.name)
+                putString("spec", next.spec.name)
+            }
         }
     }
 }

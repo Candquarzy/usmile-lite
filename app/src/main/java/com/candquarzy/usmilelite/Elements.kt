@@ -1,6 +1,5 @@
 package com.candquarzy.usmilelite
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -9,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,24 +69,51 @@ fun Label(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun Choices(labels: List<String>, selected: Int, enabled: Boolean = true, select: (Int) -> Unit) {
+internal fun IconTile(icon: Symbol) {
+    Surface(shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Glyph(icon) }
+    }
+}
+
+@Composable
+internal fun SettingsGroup(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)),
+        verticalArrangement = Arrangement.spacedBy(2.dp), content = content)
+}
+
+@Composable
+internal fun ConnectedChoices(
+    count: Int, active: Int, select: (Int) -> Unit, enabled: Boolean = true,
+    content: @Composable RowScope.(Int) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        labels.forEachIndexed { index, label ->
-            val active = index == selected
-            val color by animateColorAsState(if (active) colors.primary else colors.primaryContainer)
-            val left = if (active || index == 0) 28.dp else 8.dp
-            val right = if (active || index == labels.lastIndex) 28.dp else 8.dp
-            Surface(
-                selected = active, enabled = enabled, onClick = { select(index) }, color = color,
-                contentColor = if (active) colors.onPrimary else colors.onPrimaryContainer,
-                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                shape = RoundedCornerShape(left, right, right, left),
-            ) {
-                Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                    Text(label, fontWeight = FontWeight.SemiBold)
-                }
-            }
+    Row(Modifier.fillMaxWidth().selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        repeat(count) { index ->
+            ToggleButton(
+                checked = index == active, enabled = enabled, onCheckedChange = { select(index) },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics {
+                    role = Role.RadioButton
+                    selected = index == active
+                },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                colors = ToggleButtonDefaults.colors(
+                    containerColor = colors.surface, contentColor = colors.onSurface,
+                    checkedContainerColor = colors.primary, checkedContentColor = colors.onPrimary,
+                ),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp),
+            ) { content(index) }
         }
+    }
+}
+
+@Composable
+fun Choices(labels: List<String>, selected: Int, enabled: Boolean = true, select: (Int) -> Unit) {
+    ConnectedChoices(labels.size, selected, select, enabled) { index ->
+        Text(labels[index], fontWeight = FontWeight.SemiBold)
     }
 }

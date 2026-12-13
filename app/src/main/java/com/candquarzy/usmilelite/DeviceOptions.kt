@@ -11,7 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,23 +21,8 @@ fun DeviceOptions(
     duration: Int, left: Boolean, travel: Boolean, fresh: Boolean,
     onSelect: (Sheet) -> Unit, onHand: (Boolean) -> Unit, onTravel: (Boolean) -> Unit,
 ) {
-    Panel {
-        OptionRow(Symbol.Timer, "刷牙时长", Modifier.clickable { onSelect(Sheet.Duration) }) {
-            Text(durationLabel(duration), color = MaterialTheme.colorScheme.primary)
-            Glyph(Symbol.Arrow)
-        }
-        DividerLine()
-        OptionRow(Symbol.Hand, "惯用手") {
-            Box(Modifier.width(134.dp)) {
-                Choices(listOf("左", "右"), if (left) 0 else 1) { onHand(it == 0) }
-            }
-        }
-        DividerLine()
-        OptionRow(Symbol.Plane, "旅行模式",
-            Modifier.toggleable(travel, role = Role.Switch, onValueChange = onTravel)) {
-            Switch(travel, onCheckedChange = null)
-        }
-    }
+    DevicePreferences(duration, left, travel, enabled = true,
+        onDuration = { onSelect(Sheet.Duration) }, onHand = onHand, onTravel = onTravel)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Metric(Modifier.weight(1f), Symbol.Chart, "刷牙报告", "92 分", "2:50  ·  覆盖 96%", false) {
             onSelect(Sheet.Report)
@@ -52,30 +36,55 @@ fun DeviceOptions(
 }
 
 @Composable
-private fun DividerLine() = HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = .08f))
+internal fun DevicePreferences(
+    duration: Int, left: Boolean?, travel: Boolean?, enabled: Boolean, onDuration: () -> Unit,
+    onHand: (Boolean) -> Unit, onTravel: (Boolean) -> Unit,
+) {
+    SettingsGroup {
+        OptionRow(Symbol.Timer, "刷牙时长", Modifier.clickable(enabled = enabled, onClick = onDuration)) {
+            Text(durationLabel(duration), color = MaterialTheme.colorScheme.primary)
+            Glyph(Symbol.Arrow)
+        }
+        if (left != null) {
+            OptionRow(Symbol.Hand, "惯用手") {
+                Box(Modifier.width(134.dp)) {
+                    Choices(listOf("左", "右"), if (left) 0 else 1, enabled) { onHand(it == 0) }
+                }
+            }
+        }
+        if (travel != null) {
+            OptionRow(Symbol.Plane, "旅行模式",
+                Modifier.toggleable(travel, enabled = enabled, role = Role.Switch, onValueChange = onTravel)) {
+                Switch(travel, onCheckedChange = null, enabled = enabled)
+            }
+        }
+    }
+}
 
 @Composable
-internal fun OptionRow(
+private fun OptionRow(
     icon: Symbol, label: String, modifier: Modifier = Modifier, action: @Composable RowScope.() -> Unit,
 ) {
-    Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Glyph(icon, MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(12.dp))
-        Label(label, Modifier.weight(1f))
-        action()
+    Surface(shape = RoundedCornerShape(5.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            IconTile(icon)
+            Spacer(Modifier.width(12.dp))
+            Label(label, Modifier.weight(1f))
+            action()
+        }
     }
 }
 
 @Composable
 fun DeviceLinks(preview: Boolean, onSelect: (Sheet) -> Unit) {
-    Panel {
+    SettingsGroup {
         val items = buildList {
             add(Symbol.Info to Sheet.Device)
             add(Symbol.Book to Sheet.Guide)
             if (preview) add(Symbol.Reset to Sheet.Reset)
         }
-        items.forEachIndexed { index, (symbol, sheet) ->
-            if (index > 0) DividerLine()
+        items.forEach { (symbol, sheet) ->
             OptionRow(symbol, sheet.label, Modifier.clickable { onSelect(sheet) }) { Glyph(Symbol.Arrow) }
         }
     }
@@ -84,11 +93,12 @@ fun DeviceLinks(preview: Boolean, onSelect: (Sheet) -> Unit) {
 @Composable
 private fun Metric(
     modifier: Modifier, icon: Symbol, title: String, value: String, caption: String,
-    warm: Boolean, onClick: () -> Unit,
+    tertiary: Boolean, onClick: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(26.dp),
-        color = if (warm) Color(0xffffe3c9) else Color(0xffe0e4ff),
-        contentColor = if (warm) Color(0xff5c3715) else Color(0xff29366c)) {
+        color = if (tertiary) colors.tertiaryContainer else colors.secondaryContainer,
+        contentColor = if (tertiary) colors.onTertiaryContainer else colors.onSecondaryContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Glyph(icon)

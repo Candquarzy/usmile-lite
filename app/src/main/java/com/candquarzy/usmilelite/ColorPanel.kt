@@ -12,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -40,8 +39,7 @@ internal fun ColorPanel(
 ) {
     AnimatedVisibility(expanded, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
         val colors = MaterialTheme.colorScheme
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)),
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        SettingsGroup {
             Surface(onClick = close, color = colors.surfaceContainer, shape = RoundedCornerShape(5.dp)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -76,38 +74,16 @@ internal fun ColorPanel(
 }
 
 @Composable
-internal fun IconTile(icon: Symbol) {
-    Surface(shape = RoundedCornerShape(13.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { Glyph(icon) }
-    }
-}
-
-@Composable
 private fun ThemeModes(selected: ThemeMode, select: (ThemeMode) -> Unit) {
-    val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
         val labelsFit = maxWidth >= 288.dp * LocalDensity.current.fontScale
-        Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            ThemeMode.entries.forEach { mode ->
-                val active = mode == selected
-                val start = if (active || mode == ThemeMode.Auto) 28.dp else 7.dp
-                val end = if (active || mode == ThemeMode.Black) 28.dp else 7.dp
-                Surface(
-                    selected = active, onClick = { select(mode) },
-                    color = if (active) colors.primary else colors.surface,
-                    contentColor = if (active) colors.onPrimary else colors.onSurface,
-                    shape = RoundedCornerShape(start, end, end, start),
-                    modifier = Modifier.weight(1f).semantics {
-                        role = Role.RadioButton
-                        if (!labelsFit) contentDescription = mode.label
-                    },
-                ) {
-                    Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally)) {
-                        ModeIcon(mode)
-                        if (labelsFit) Text(mode.label, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
+        val modes = ThemeMode.entries
+        ConnectedChoices(modes.size, selected.ordinal, { select(modes[it]) }) { index ->
+            val mode = modes[index]
+            Box(Modifier.semantics { if (!labelsFit) contentDescription = mode.label }) { ModeIcon(mode) }
+            if (labelsFit) {
+                Spacer(Modifier.width(5.dp))
+                Text(mode.label)
             }
         }
     }

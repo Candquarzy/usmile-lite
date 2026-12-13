@@ -10,7 +10,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.*
@@ -59,27 +59,14 @@ internal fun Dashboard(
             Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("我的牙刷", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold)
-                Surface(
-                    color = if (preview) Color(0xffffe3b1) else colors.primaryContainer,
-                    contentColor = if (preview) Color(0xff664008) else colors.onPrimaryContainer,
-                    shape = RoundedCornerShape(22.dp),
-                ) {
-                    Text(when {
-                        preview -> "本地预览"
-                        live != null -> screen.syncState.label
-                        connected -> "只读连接"
-                        searching -> "附近设备"
-                        else -> "正在连接"
-                    }, Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelLarge)
-                }
-                Spacer(Modifier.width(8.dp))
-                PaletteButton(showColors) { showColors = !showColors }
+            val status = when {
+                preview -> "本地预览"
+                live != null -> screen.syncState.label
+                connected -> "只读连接"
+                searching -> "附近设备"
+                else -> "正在连接"
             }
+            DashboardHeader(status, preview, showColors) { showColors = !showColors }
             ColorPanel(showColors, appearance, onAppearanceChange) { showColors = false }
             DeviceCard(screen) {
                 when {
@@ -181,6 +168,32 @@ internal fun Dashboard(
                     TextButton(onClick = copy) { Text("复制设备信息") }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DashboardHeader(status: String, preview: Boolean, showColors: Boolean, toggle: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        val stacked = maxWidth < 276.dp * LocalDensity.current.fontScale
+        val badge = @Composable {
+            Surface(
+                color = if (preview) colors.tertiaryContainer else colors.primaryContainer,
+                contentColor = if (preview) colors.onTertiaryContainer else colors.onPrimaryContainer,
+                shape = RoundedCornerShape(22.dp),
+            ) {
+                Text(status, Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("我的牙刷", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                if (stacked) badge()
+            }
+            if (!stacked) badge()
+            PaletteButton(showColors, toggle)
         }
     }
 }
