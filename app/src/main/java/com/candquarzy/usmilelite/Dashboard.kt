@@ -25,10 +25,12 @@ enum class Sheet(val label: String) {
 private val tuningSaver = Saver<Tuning, IntArray>({ it.encode() }, { Tuning.decode(it) })
 
 @Composable
-fun Dashboard(
+internal fun Dashboard(
     screen: Screen, connection: BrushConnection, denied: Boolean,
+    appearance: Appearance, onAppearanceChange: (Appearance) -> Unit,
     scan: () -> Unit, settings: () -> Unit, copy: () -> Unit,
 ) {
+    var showColors by rememberSaveable { mutableStateOf(false) }
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     var tuning by rememberSaveable(stateSaver = tuningSaver) { mutableStateOf(Tuning()) }
     var duration by rememberSaveable { mutableIntStateOf(180) }
@@ -51,6 +53,7 @@ fun Dashboard(
     BackHandler(!offline && sheet == null) {
         if (expandPreview) expandPreview = false else connection.reset()
     }
+    BackHandler(showColors && sheet == null) { showColors = false }
     Box(Modifier.safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(scroll).padding(16.dp),
@@ -74,7 +77,10 @@ fun Dashboard(
                     }, Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                         .semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.labelLarge)
                 }
+                Spacer(Modifier.width(8.dp))
+                PaletteButton(showColors) { showColors = !showColors }
             }
+            ColorPanel(showColors, appearance, onAppearanceChange) { showColors = false }
             DeviceCard(screen) {
                 when {
                     offline -> scan()

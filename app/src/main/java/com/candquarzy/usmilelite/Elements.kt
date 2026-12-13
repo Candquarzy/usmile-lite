@@ -23,6 +23,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 enum class Symbol(val path: String) {
+    Palette("M12 2 A10 10 0 1 0 12 22 Q15 22 14 19 C12 16 14 14 17 14 H19 C25 14 22 2 12 2Z M6 12 V12.5 M9 7 V7.5 M14 6 V6.5 M18 9 V9.5"),
+    Dropper("M13 5 L19 11 M15 7 L19 3 Q22 2 21 5 L17 9 M14 6 L4 16 L3 21 L8 20 L18 10 M7 13 H14"),
+    Sun("M12 7 A5 5 0 1 0 12.01 7 M12 1 V3 M12 21 V23 M1 12 H3 M21 12 H23 M4 4 L6 6 M18 18 L20 20 M4 20 L6 18 M18 6 L20 4"),
+    Moon("M21 14 A9.5 9.5 0 0 1 10 3 A9.5 9.5 0 1 0 21 14Z"),
     Bluetooth("M5 6 L17 18 L12 22 V2 L17 6 L5 18"),
     Arrow("M9 6 L15 12 L9 18"),
     Timer("M9 2 H15 M12 6 A8 8 0 1 0 12.01 6 M12 10 V14 L15 16 M18 8 L20 6"),
