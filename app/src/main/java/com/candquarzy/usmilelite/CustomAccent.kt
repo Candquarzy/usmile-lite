@@ -27,7 +27,7 @@ internal fun CustomAccent(appearance: Appearance, apply: (Color) -> Unit) {
             IconTile(Symbol.Palette)
             Column(Modifier.weight(1f)) {
                 Text("自定义强调色", style = MaterialTheme.typography.titleMedium)
-                Text(if (selected) "#${appearance.custom.hexRgb()}" else "色相与十六进制色值",
+                Text(if (selected) "#${appearance.custom.hexRgb()}" else "色相与 RGB 色值",
                     color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
             if (selected) Glyph(Symbol.Check, colors.primary)

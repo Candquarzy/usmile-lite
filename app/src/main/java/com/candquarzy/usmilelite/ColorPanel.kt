@@ -174,24 +174,26 @@ private fun <T> ColorOption(
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(icon)
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Box {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title(selected), color = if (enabled) colors.primary else colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelLarge)
-                    if (enabled) Glyph(Symbol.Arrow, colors.primary, Modifier.size(18.dp).rotate(90f))
-                }
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    options.forEach { item ->
-                        DropdownMenuItem(
-                            text = { Text(optionText(item)) },
-                            trailingIcon = { if (item == selected) Glyph(Symbol.Check, colors.primary) },
-                            modifier = Modifier.semantics { this.selected = item == selected },
-                            onClick = {
-                                open = false
-                                select(item)
-                            },
-                        )
+            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(label, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleMedium)
+                Box(Modifier.align(Alignment.CenterVertically)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title(selected), color = if (enabled) colors.primary else colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelLarge)
+                        if (enabled) Glyph(Symbol.Arrow, colors.primary, Modifier.size(18.dp).rotate(90f))
+                    }
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        options.forEach { item ->
+                            DropdownMenuItem(
+                                text = { Text(optionText(item)) },
+                                trailingIcon = { if (item == selected) Glyph(Symbol.Check, colors.primary) },
+                                modifier = Modifier.semantics { this.selected = item == selected },
+                                onClick = {
+                                    open = false
+                                    select(item)
+                                },
+                            )
+                        }
                     }
                 }
             }
