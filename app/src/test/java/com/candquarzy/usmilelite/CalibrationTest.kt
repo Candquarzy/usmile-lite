@@ -4,57 +4,63 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CalibrationTest {
-    @Test fun eachObservedModeCanChangeOutsideVibrationWithoutMovingSweep() {
-        val options = Calibration.options(Side.Outside)
-        for ((lower, upper) in listOf(31 to 32, 55 to 58, 77 to 78)) {
-            val from = options.single { it.level == upper }
-            val to = options.single { it.level == lower }
-            val before = initial.copy(outside = from)
-            val after = Calibration.adjusted(before, Side.Outside, to)!!
-            assertEquals(from.sweep, after.outside.sweep)
-            assertTrue(after.outside.vibration < from.vibration)
-            assertEquals(before, Calibration.adjusted(after, Side.Outside, from))
+    private fun power(level: Int) = requireNotNull(Calibration.find(level))
+    private val initial = DeviceTuning(power(78), power(60))
+
+    @Test fun everyAvailableCombinationHasAUniqueLevelAndRoundTrips() {
+        val rows = Calibration.rows
+        assertEquals(listOf(10, 10, 10, 10, 10, 10, 8, 7, 6), rows.map { it.size })
+        assertEquals(81, rows.flatten().distinctBy { it.level }.size)
+        assertTrue(rows.zipWithNext().all { (a, b) -> a.first().sweep < b.first().sweep })
+        for ((i, row) in rows.withIndex()) {
+            assertTrue(row.zipWithNext().all { (a, b) -> a.sweep == b.sweep && a.vibration < b.vibration })
+            for ((j, p) in row.withIndex()) {
+                assertEquals(PowerDials(i, j), PowerDials.from(p))
+                assertEquals(p, PowerDials(i, j).power)
+                for (side in Side.entries) {
+                    if (initial[side] == p) continue
+                    val after = Calibration.adjusted(initial, side, p)!!
+                    assertEquals(p, after[side])
+                    assertEquals(initial, Calibration.adjusted(after, side, initial[side]))
+                }
+            }
         }
     }
 
-    @Test fun outsideSweepCanReturnToHigherSettingWithoutChangingVibration() {
-        val lower = Calibration.changeSweep(Side.Outside, initial.outside, 16f)
-        assertEquals(DevicePower(12f, 195f, 16f, 5.6f, 68), lower)
-        val edited = Calibration.adjusted(initial, Side.Outside, lower)!!
-        assertEquals(initial.bite, edited.bite)
-        assertEquals(initial, Calibration.adjusted(edited, Side.Outside, initial.outside))
+    @Test fun sweepRetainsColumnEvenWhenNearestNumericValueWouldSwitchColumns() {
+        val start = PowerDials.from(power(12))!!
+        val target = PowerDials.from(power(52))!!
+        assertEquals(4f, start.power.vibration)
+        assertEquals(5.3f, start.sweep(target.sweepIndex).power.vibration)
+        assertEquals(start, target.sweep(start.sweepIndex))
     }
 
-    private val initial = DeviceTuning(Calibration.options(Side.Outside).last(), Calibration.options(Side.Bite).last())
+    @Test fun crossingLimitRestoresPreferredPositionUnlessVibrationIsAdjusted() {
+        val start = PowerDials.from(power(60))!!
+        val limited = start.sweep(Calibration.rows.lastIndex)
+        assertEquals(power(96), limited.power)
+        assertEquals(start, limited.sweep(start.sweepIndex))
+        assertEquals(power(54), limited.vibrate(3).sweep(start.sweepIndex).power)
+    }
 
-    @Test fun sweepUsesNearestKnownVibrationAndCanReturnToOriginal() {
-        val lower = Calibration.changeSweep(Side.Bite, initial.bite, 12f)
-        assertEquals(50, lower.level)
-        assertEquals(initial.bite, Calibration.changeSweep(Side.Bite, lower, 14f))
-        val tuned = Calibration.adjusted(initial, Side.Bite, lower)!!
-        assertEquals(initial.outside, tuned.outside)
-        assertEquals(initial, Calibration.adjusted(tuned, Side.Bite, initial.bite))
+    @Test fun observedPositionsIncludeAllIntermediateLevels() {
+        assertEquals(DevicePower(5.5f, 195f, 16f, 5.6f, 62), power(62))
+        assertEquals(DevicePower(10.9f, 195f, 9f, 4.4f, 37), power(37))
+        assertEquals(DevicePower(7.6f, 195f, 12f, 4.8f, 44), power(44))
+        assertEquals(DevicePower(12f, 195f, 18f, 6f, 78), power(78))
+        assertEquals(DevicePower(14.4f, 195f, 14f, 5.2f, 60), power(60))
     }
 
     @Test fun unknownOrUnchangedParametersCannotBeSent() {
-        assertNull(Calibration.adjusted(initial, Side.Bite, initial.outside))
         assertNull(Calibration.adjusted(initial, Side.Bite, initial.bite))
         val altered = initial.bite.copy(factor = 6f)
         assertNull(Calibration.adjusted(initial, Side.Bite, altered))
         assertNull(Calibration.adjusted(initial.copy(bite = altered), Side.Bite, initial.bite))
-    }
-
-    @Test fun dialsCanSelectEveryPairInOrder() {
-        for (side in Side.entries) {
-            val options = Calibration.options(side)
-            assertEquals(options.size, options.distinctBy { it.level }.size)
-            val groups = options.groupBy { it.sweep }
-            assertEquals(groups.keys.sorted(), groups.keys.toList())
-            for ((sweep, entries) in groups) {
-                assertTrue(Calibration.changeSweep(side, initial[side], sweep) in entries)
-                assertEquals(entries.size, entries.distinctBy { it.vibration }.size)
-                assertEquals(entries.sortedBy { it.vibration }, entries)
-            }
+        for (level in listOf(0, 79, 80, 88, 89, 90, 97, 98, 99, 100, 101)) {
+            assertNull(Calibration.find(level))
+            val unknown = initial.outside.copy(level = level)
+            assertNull(PowerDials.from(unknown))
+            assertTrue(runCatching { DeviceTuning.encode(Mode.Daily, Side.Outside, unknown) }.isFailure)
         }
     }
 }

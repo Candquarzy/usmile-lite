@@ -91,34 +91,33 @@ fun LiveControls(
 internal fun LiveTuningEditor(mode: Mode, tuning: DeviceTuning, sync: (Side, DevicePower) -> Unit) {
     var side by remember { mutableStateOf(Side.Bite) }
     val original = tuning[side]
-    val options = Calibration.options(side)
-    var draft by remember(mode, tuning, side) { mutableStateOf(original) }
-    val changed = draft != original
+    val initial = PowerDials.from(original)
+    var selection by remember(mode, tuning, side) { mutableStateOf(initial) }
+    val changed = selection?.power != original && selection != null
     Label("${mode.label}清洁  ·  原值 ${original.sweep} / ${original.vibration}")
     Choices(Side.entries.map { it.label }, side.ordinal, enabled = !changed) { side = Side.entries[it] }
-    if (original !in options) {
+    val draft = selection
+    if (draft == null) {
         Text("尚未验证此牙面的当前组合，已保留牙刷原值。")
         return
     }
-    val sweeps = options.map { it.sweep }.distinct()
-    val vibrations = options.filter { it.sweep == draft.sweep }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PowerControl(Modifier.weight(1.5f), "扫动力度", sweeps.indexOf(draft.sweep),
-            arc = true, display = draft.sweep.toString(), maxValue = sweeps.lastIndex) {
-            draft = Calibration.changeSweep(side, draft, sweeps[it])
+        PowerControl(Modifier.weight(1.5f), "扫动力度", draft.sweepIndex,
+            arc = true, display = draft.power.sweep.toString(), maxValue = Calibration.rows.lastIndex) {
+            selection = draft.sweep(it)
         }
-        PowerControl(Modifier.weight(1f), "振动力度", vibrations.indexOf(draft),
-            arc = false, display = draft.vibration.toString(), maxValue = vibrations.lastIndex) {
-            draft = vibrations[it]
+        PowerControl(Modifier.weight(1f), "振动力度", draft.vibrationIndex,
+            arc = false, display = draft.power.vibration.toString(), maxValue = draft.maxVibration) {
+            selection = draft.vibrate(it)
         }
     }
-    Text("仅提供实机记录的组合。调节扫动时，振动会匹配最接近的可用值。同步只更改当前牙面。",
+    Text("调节扫动时保留振动档位，超过可选范围会自动调低。同步只更改当前牙面。",
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = { draft = original }, enabled = changed, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(onClick = { selection = initial }, enabled = changed, modifier = Modifier.heightIn(min = 48.dp)) {
             Text("撤销调整")
         }
-        Button(onClick = { sync(side, draft) }, enabled = changed,
+        Button(onClick = { sync(side, draft.power) }, enabled = changed,
             modifier = Modifier.weight(1f).heightIn(min = 48.dp), shapes = ButtonDefaults.shapes()) {
             Text("同步到牙刷")
         }

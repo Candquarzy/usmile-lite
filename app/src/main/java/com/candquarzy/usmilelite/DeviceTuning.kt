@@ -16,6 +16,7 @@ data class DeviceTuning(val outside: DevicePower, val bite: DevicePower) {
             ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putFloat(value).array()
 
         internal fun encode(mode: Mode, side: Side, p: DevicePower): ByteArray {
+            require(Calibration.supports(p))
             val surface = if (side == Side.Bite) 2 else 3
             val data = P20Protocol.uint(1, surface) + fixed(2, p.vibration) +
                 fixed(3, p.frequency) + fixed(4, p.sweep) + fixed(5, p.factor) +
