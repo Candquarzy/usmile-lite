@@ -37,6 +37,7 @@ internal data class PowerDials(val sweepIndex: Int, private val preferredVibrati
     val maxVibration = Calibration.rows[sweepIndex].lastIndex
     val vibrationIndex = preferredVibration.coerceAtMost(maxVibration)
     val power = Calibration.rows[sweepIndex][vibrationIndex]
+    val sweepLimit = Calibration.rows.indexOfLast { vibrationIndex <= it.lastIndex }
 
     fun sweep(index: Int) = copy(sweepIndex = index)
     fun vibrate(index: Int) = copy(preferredVibration = index.coerceIn(0, maxVibration))

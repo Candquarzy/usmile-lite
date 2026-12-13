@@ -13,8 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 // Graph coordinates only. The preview percentages are never encoded as device settings.
-private fun DevicePower.plot() = Power((sweep * 5).toInt().coerceIn(0, 100),
-    (vibration * 6).toInt().coerceIn(0, 100))
+internal fun DevicePower.plot() = Power((sweep / 22f * 100).toInt().coerceIn(0, 100),
+    (vibration / 14.4f * 100).toInt().coerceIn(0, 100))
 
 @Composable
 fun LiveControls(
@@ -93,26 +93,15 @@ internal fun LiveTuningEditor(mode: Mode, tuning: DeviceTuning, sync: (Side, Dev
     val original = tuning[side]
     val initial = PowerDials.from(original)
     var selection by remember(mode, tuning, side) { mutableStateOf(initial) }
-    val changed = selection?.power != original && selection != null
-    Label("${mode.label}清洁  ·  原值 ${original.sweep} / ${original.vibration}")
-    Choices(Side.entries.map { it.label }, side.ordinal, enabled = !changed) { side = Side.entries[it] }
     val draft = selection
+    val changed = draft != null && draft.power != original
+    Label("${mode.label}清洁  ·  原值 ${original.sweep} / ${original.vibration}")
+    SurfaceChoices(side, enabled = !changed) { side = it }
     if (draft == null) {
         Text("尚未验证此牙面的当前组合，已保留牙刷原值。")
         return
     }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PowerControl(Modifier.weight(1.5f), "扫动力度", draft.sweepIndex,
-            arc = true, display = draft.power.sweep.toString(), maxValue = Calibration.rows.lastIndex) {
-            selection = draft.sweep(it)
-        }
-        PowerControl(Modifier.weight(1f), "振动力度", draft.vibrationIndex,
-            arc = false, display = draft.power.vibration.toString(), maxValue = draft.maxVibration) {
-            selection = draft.vibrate(it)
-        }
-    }
-    Text("调节扫动时保留振动档位，超过可选范围会自动调低。同步只更改当前牙面。",
-        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    PowerPicker(draft) { selection = it }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = { selection = initial }, enabled = changed, modifier = Modifier.heightIn(min = 48.dp)) {
             Text("撤销调整")

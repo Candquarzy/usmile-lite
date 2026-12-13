@@ -4,6 +4,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CalibrationTest {
+    @Test fun unavailablePositionsStayAtTheEndOfTheTenStepTrack() {
+        for (i in 0..9) {
+            val touch = (i * 100 + 4) / 9
+            assertEquals(i, sliderStep(touch, 9, 9))
+            assertEquals(minOf(i, 5), sliderStep(touch, 9, 5))
+        }
+        for (row in Calibration.rows.indices) for (column in 0..9) {
+            val dials = PowerDials(row, column)
+            assertTrue(dials.sweepLimit >= row)
+            assertTrue(dials.vibrationIndex <= dials.maxVibration)
+            assertEquals(Calibration.rows[row][minOf(column, dials.maxVibration)], dials.power)
+        }
+        assertEquals(6, PowerDials(0, 9).sweepLimit)
+        assertEquals(7, PowerDials(0, 7).sweepLimit)
+        assertEquals(9, PowerDials(0, 5).sweepLimit)
+    }
+
     private fun power(level: Int) = requireNotNull(Calibration.find(level))
     private val initial = DeviceTuning(power(78), power(60))
 
