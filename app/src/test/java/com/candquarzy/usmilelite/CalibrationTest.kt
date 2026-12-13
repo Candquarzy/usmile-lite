@@ -9,8 +9,8 @@ class CalibrationTest {
 
     @Test fun everyAvailableCombinationHasAUniqueLevelAndRoundTrips() {
         val rows = Calibration.rows
-        assertEquals(listOf(10, 10, 10, 10, 10, 10, 8, 7, 6), rows.map { it.size })
-        assertEquals(81, rows.flatten().distinctBy { it.level }.size)
+        assertEquals(listOf(10, 10, 10, 10, 10, 10, 10, 8, 7, 6), rows.map { it.size })
+        assertEquals(91, rows.flatten().distinctBy { it.level }.size)
         assertTrue(rows.zipWithNext().all { (a, b) -> a.first().sweep < b.first().sweep })
         for ((i, row) in rows.withIndex()) {
             assertTrue(row.zipWithNext().all { (a, b) -> a.sweep == b.sweep && a.vibration < b.vibration })

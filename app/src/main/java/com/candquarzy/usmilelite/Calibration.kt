@@ -7,6 +7,7 @@ internal object Calibration {
         vibrations.mapIndexed { i, value -> DevicePower(value, 195f, sweep, factor, firstLevel + i) }
 
     val rows = listOf(
+        row(1, 0f, 0f, 2.5f, 3.8f, 5.1f, 6.4f, 7.7f, 9f, 10.3f, 11.6f, 13f, 14.4f),
         row(11, 3f, 3.5f, 2.8f, 4f, 5.2f, 6.4f, 7.7f, 9f, 10.3f, 11.6f, 13f, 14.4f),
         row(21, 6f, 4f, 3f, 4.3f, 5.6f, 7f, 8.3f, 9.5f, 10.6f, 11.8f, 13f, 14.4f),
         row(31, 9f, 4.4f, 3.3f, 4.6f, 6f, 7.3f, 8.6f, 9.8f, 10.9f, 12f, 13f, 14.4f),

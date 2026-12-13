@@ -18,9 +18,10 @@ data class DeviceTuning(val outside: DevicePower, val bite: DevicePower) {
         internal fun encode(mode: Mode, side: Side, p: DevicePower): ByteArray {
             require(Calibration.supports(p))
             val surface = if (side == Side.Bite) 2 else 3
+            // The lowest row omits both sweep fields, including on the saved reply.
+            val sweep = if (p.sweep == 0f) byteArrayOf() else fixed(4, p.sweep) + fixed(5, p.factor)
             val data = P20Protocol.uint(1, surface) + fixed(2, p.vibration) +
-                fixed(3, p.frequency) + fixed(4, p.sweep) + fixed(5, p.factor) +
-                P20Protocol.uint(6, p.level)
+                fixed(3, p.frequency) + sweep + P20Protocol.uint(6, p.level)
             // Persist just this surface. Do not send the temporary demonstration flag.
             return P20Protocol.message(21,
                 P20Protocol.uint(1, mode.wireId) + P20Protocol.group(2, data))
@@ -41,7 +42,15 @@ data class DeviceTuning(val outside: DevicePower, val bite: DevicePower) {
                         require(it.isFinite() && it > 0)
                     }
                 }
-                return DevicePower(float(2), float(3), float(4), float(5), requireNotNull(values.int(6)))
+                val level = requireNotNull(values.int(6))
+                val vibration = float(2)
+                val frequency = float(3)
+                if (values.none { it.id == 4 || it.id == 5 }) {
+                    val power = DevicePower(vibration, frequency, 0f, 0f, level)
+                    require(Calibration.supports(power))
+                    return power
+                }
+                return DevicePower(vibration, frequency, float(4), float(5), level)
             }
             DeviceTuning(readSide(3), readSide(2))
         }.getOrNull()
