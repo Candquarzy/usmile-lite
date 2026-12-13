@@ -201,7 +201,8 @@ private fun DashboardHeader(status: String, preview: Boolean, showColors: Boolea
 @Composable
 private fun DeviceCard(screen: Screen, action: () -> Unit) {
     val phase = screen.phase
-    Surface(shape = RoundedCornerShape(34.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = RoundedCornerShape(34.dp), color = colors.primaryContainer) {
         Box(Modifier.fillMaxWidth()) {
             BrushArt(Modifier.align(Alignment.CenterEnd).fillMaxWidth(.46f).height(178.dp))
             Column(
@@ -219,7 +220,13 @@ private fun DeviceCard(screen: Screen, action: () -> Unit) {
                     fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(5.dp))
-                Button(onClick = action, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp)) {
+                Button(
+                    onClick = action, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp),
+                    // Primary and primaryContainer can have very similar tones in expressive palettes.
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.onPrimaryContainer, contentColor = colors.primaryContainer,
+                    ),
+                ) {
                     Glyph(Symbol.Bluetooth, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(when (phase) {

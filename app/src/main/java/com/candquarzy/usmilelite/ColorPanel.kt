@@ -182,7 +182,10 @@ private fun <T> ColorOption(
                             style = MaterialTheme.typography.labelLarge)
                         if (enabled) Glyph(Symbol.Arrow, colors.primary, Modifier.size(18.dp).rotate(90f))
                     }
-                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    DropdownMenu(
+                        expanded = open, onDismissRequest = { open = false },
+                        shape = RoundedCornerShape(20.dp), containerColor = colors.surfaceContainerHigh,
+                    ) {
                         options.forEach { item ->
                             DropdownMenuItem(
                                 text = { Text(optionText(item)) },
