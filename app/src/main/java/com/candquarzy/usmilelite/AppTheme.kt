@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.core.view.WindowCompat
+import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec.SpecVersion
 
@@ -37,17 +38,30 @@ internal enum class Accent(val label: String, val seed: Color) {
 internal data class Appearance(
     val mode: ThemeMode = ThemeMode.Auto,
     val accent: Accent = Accent.System,
+    val style: PaletteStyle = PaletteStyle.TonalSpot,
+    val spec: SpecVersion = SpecVersion.SPEC_2025,
 ) {
+    // Preserve the user's preferred standard while using a style that only supports 2021.
+    val supports2025: Boolean get() = when (style) {
+        PaletteStyle.TonalSpot, PaletteStyle.Neutral, PaletteStyle.Vibrant, PaletteStyle.Expressive -> true
+        else -> false
+    }
+    val activeSpec get() = if (supports2025) spec else SpecVersion.SPEC_2021
+
     fun scheme(seed: Color, dark: Boolean) = dynamicColorScheme(
         seedColor = seed, isDark = dark, isAmoled = mode == ThemeMode.Black,
-        specVersion = SpecVersion.SPEC_2025,
+        style = style, specVersion = activeSpec,
     )
 
     companion object {
         fun read(values: Map<String, *>, supportsDynamicColor: Boolean): Appearance {
             val mode = ThemeMode.entries.find { it.name == values["mode"] } ?: ThemeMode.Auto
             val accent = Accent.entries.find { it.name == values["accent"] } ?: Accent.System
-            return Appearance(mode, if (accent == Accent.System && !supportsDynamicColor) Accent.Mint else accent)
+            return Appearance(
+                mode, if (accent == Accent.System && !supportsDynamicColor) Accent.Mint else accent,
+                style = PaletteStyle.entries.find { it.name == values["style"] } ?: PaletteStyle.TonalSpot,
+                spec = SpecVersion.entries.find { it.name == values["spec"] } ?: SpecVersion.SPEC_2025,
+            )
         }
     }
 }
@@ -74,7 +88,8 @@ internal fun ComponentActivity.UsmileTheme(content: @Composable (Appearance, (Ap
     MaterialExpressiveTheme(colorScheme = colors) {
         content(appearance) { next ->
             appearance = next
-            prefs.edit().putString("mode", next.mode.name).putString("accent", next.accent.name).apply()
+            prefs.edit().putString("mode", next.mode.name).putString("accent", next.accent.name)
+                .putString("style", next.style.name).putString("spec", next.spec.name).apply()
         }
     }
 }

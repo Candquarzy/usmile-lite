@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import com.materialkolor.PaletteStyle
+import com.materialkolor.dynamiccolor.ColorSpec.SpecVersion
+import com.materialkolor.ktx.toDynamicScheme
 
 @Composable
 internal fun PaletteButton(expanded: Boolean, onClick: () -> Unit) {
@@ -58,6 +61,15 @@ internal fun ColorPanel(
             }
             Surface(color = colors.surfaceContainer, shape = RoundedCornerShape(5.dp)) {
                 AccentStrip(appearance) { change(appearance.copy(accent = it)) }
+            }
+            ColorOption(Symbol.Swatches, "色彩风格", appearance.style, PaletteStyle.entries,
+                title = { it.label }, optionText = { "${it.label} · ${it.name}" }) {
+                change(appearance.copy(style = it))
+            }
+            ColorOption(Symbol.Ruler, "色彩标准", appearance.activeSpec, SpecVersion.entries.reversed(),
+                title = { if (appearance.supports2025) it.name else "仅支持 2021" },
+                enabled = appearance.supports2025) {
+                change(appearance.copy(spec = it))
             }
         }
     }
@@ -129,7 +141,11 @@ private fun AccentStrip(appearance: Appearance, select: (Accent) -> Unit) {
         items(options, key = { it.name }) { accent ->
             val selected = accent == appearance.accent
             val seed = if (accent == Accent.System) checkNotNull(system) else accent.seed
-            val preview = remember(seed, dark) { appearance.scheme(seed, dark) }
+            val preview = remember(seed, dark, appearance.style, appearance.activeSpec) {
+                val scheme = seed.toDynamicScheme(dark, appearance.style, specVersion = appearance.activeSpec)
+                Swatch(Color(scheme.primaryContainer), Color(scheme.tertiaryContainer),
+                    Color(scheme.primary), Color(scheme.onPrimary))
+            }
             val colors = MaterialTheme.colorScheme
             Surface(
                 selected = selected, onClick = { select(accent) }, color = colors.surface,
@@ -148,6 +164,58 @@ private fun AccentStrip(appearance: Appearance, select: (Accent) -> Unit) {
                         if (selected) Glyph(Symbol.Check, preview.onPrimary, Modifier.size(16.dp))
                     }
                     Text(accent.label, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+    }
+}
+
+private data class Swatch(val primaryContainer: Color, val tertiaryContainer: Color, val primary: Color, val onPrimary: Color)
+
+private val PaletteStyle.label: String
+    get() = when (this) {
+        PaletteStyle.TonalSpot -> "柔和"
+        PaletteStyle.Neutral -> "中性"
+        PaletteStyle.Vibrant -> "鲜艳"
+        PaletteStyle.Expressive -> "表现力"
+        PaletteStyle.Rainbow -> "彩虹"
+        PaletteStyle.FruitSalad -> "缤纷"
+        PaletteStyle.Monochrome -> "单色"
+        PaletteStyle.Fidelity -> "保真"
+        PaletteStyle.Content -> "内容"
+    }
+
+@Composable
+private fun <T> ColorOption(
+    icon: Symbol, label: String, selected: T, options: List<T>, title: (T) -> String,
+    optionText: (T) -> String = title, enabled: Boolean = true, select: (T) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    Surface(onClick = { open = true }, enabled = enabled,
+        color = colors.surfaceContainer, shape = RoundedCornerShape(5.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(icon)
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Box {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title(selected), color = if (enabled) colors.primary else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelLarge)
+                    if (enabled) Glyph(Symbol.Arrow, colors.primary, Modifier.size(18.dp).rotate(90f))
+                }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    options.forEach { item ->
+                        DropdownMenuItem(
+                            text = { Text(optionText(item)) },
+                            trailingIcon = { if (item == selected) Glyph(Symbol.Check, colors.primary) },
+                            modifier = Modifier.semantics { this.selected = item == selected },
+                            onClick = {
+                                open = false
+                                select(item)
+                            },
+                        )
+                    }
                 }
             }
         }
