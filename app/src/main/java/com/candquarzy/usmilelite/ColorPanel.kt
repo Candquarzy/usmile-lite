@@ -69,6 +69,7 @@ internal fun ColorPanel(
                 enabled = appearance.supports2025) {
                 change(appearance.copy(spec = it))
             }
+            CustomAccent(appearance) { change(appearance.copy(accent = Accent.Custom, custom = it)) }
         }
     }
 }
@@ -109,7 +110,7 @@ private fun ModeIcon(mode: ThemeMode) {
 private fun AccentStrip(appearance: Appearance, select: (Accent) -> Unit) {
     val system = systemSeed()
     val dark = appearance.mode.isDark(isSystemInDarkTheme())
-    val options = Accent.entries.filter { it != Accent.System || system != null }
+    val options = Accent.entries.filter { it != Accent.Custom && (it != Accent.System || system != null) }
     val scroll = rememberLazyListState((options.indexOf(appearance.accent) - 1).coerceAtLeast(0))
     LazyRow(Modifier.fillMaxWidth().selectableGroup(), state = scroll,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),

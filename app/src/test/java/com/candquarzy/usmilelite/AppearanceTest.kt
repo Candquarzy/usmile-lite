@@ -37,12 +37,22 @@ class AppearanceTest {
             classic.scheme(Accent.Mint.seed, false).primaryContainer)
     }
 
+    @Test fun customAccentResolvesOpaqueRgbAndSurvivesSwitchingToSystem() {
+        val custom = Appearance.read(mapOf("accent" to "Custom", "custom" to "#01bCeD"), true)
+        assertEquals(Color(0xff01bced), custom.seed(Color.Red))
+        assertEquals("01BCED", custom.custom.hexRgb())
+        val system = custom.copy(accent = Accent.System)
+        assertEquals(Color.Red, system.seed(Color.Red))
+        assertEquals(custom, system.copy(accent = Accent.Custom))
+        for (bad in listOf("", "FFF", "FF00AAFF", "0XZ123", "-10000")) assertNull(parseAccent(bad))
+    }
+
     @Test fun schemesHaveDistinctBackgroundsAndReadableControls() {
         for (style in PaletteStyle.entries) {
             for (spec in SpecVersion.entries) {
                 val appearance = Appearance(style = style, spec = spec)
                 if (appearance.activeSpec != spec) continue
-                for (accent in Accent.entries.filter { it != Accent.System }) {
+                for (accent in Accent.entries.filter { it != Accent.System && it != Accent.Custom }) {
                     for (mode in listOf(ThemeMode.Light, ThemeMode.Dark, ThemeMode.Black)) {
                         checkScheme(appearance.copy(mode = mode, accent = accent))
                     }

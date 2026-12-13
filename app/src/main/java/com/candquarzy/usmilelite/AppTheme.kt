@@ -7,6 +7,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.colorResource
 import androidx.core.content.edit
 import androidx.core.view.WindowCompat
@@ -34,6 +35,15 @@ internal enum class Accent(val label: String, val seed: Color) {
     Citrus("柑橘", Color(0xfff18836)),
     Honey("蜂蜜", Color(0xffe4ba26)),
     Leaf("青叶", Color(0xff73aa4c)),
+    Custom("自定义", Color.Unspecified),
+}
+
+internal fun Color.hexRgb() = (toArgb() and 0xffffff).toString(16).padStart(6, '0').uppercase()
+
+internal fun parseAccent(value: String): Color? {
+    val hex = value.trim().removePrefix("#")
+    if (hex.length != 6 || hex.any { it !in "0123456789abcdefABCDEF" }) return null
+    return Color(0xff000000.toInt() or hex.toInt(16))
 }
 
 internal data class Appearance(
@@ -41,7 +51,14 @@ internal data class Appearance(
     val accent: Accent = Accent.System,
     val style: PaletteStyle = PaletteStyle.TonalSpot,
     val spec: SpecVersion = SpecVersion.SPEC_2025,
+    val custom: Color = Accent.Mint.seed,
 ) {
+    fun seed(system: Color?) = when (accent) {
+        Accent.System -> system ?: Accent.Mint.seed
+        Accent.Custom -> custom
+        else -> accent.seed
+    }
+
     // Preserve the user's preferred standard while using a style that only supports 2021.
     val supports2025: Boolean get() = when (style) {
         PaletteStyle.TonalSpot, PaletteStyle.Neutral, PaletteStyle.Vibrant, PaletteStyle.Expressive -> true
@@ -62,6 +79,7 @@ internal data class Appearance(
                 mode, if (accent == Accent.System && !supportsDynamicColor) Accent.Mint else accent,
                 style = PaletteStyle.entries.find { it.name == values["style"] } ?: PaletteStyle.TonalSpot,
                 spec = SpecVersion.entries.find { it.name == values["spec"] } ?: SpecVersion.SPEC_2025,
+                custom = (values["custom"] as? String)?.let(::parseAccent) ?: Accent.Mint.seed,
             )
         }
     }
@@ -78,7 +96,7 @@ internal fun ComponentActivity.UsmileTheme(content: @Composable (Appearance, (Ap
     val system = systemSeed()
     var appearance by remember { mutableStateOf(Appearance.read(prefs.all, system != null)) }
     val dark = appearance.mode.isDark(isSystemInDarkTheme())
-    val seed = if (appearance.accent == Accent.System) system ?: Accent.Mint.seed else appearance.accent.seed
+    val seed = appearance.seed(system)
     val colors = remember(appearance, seed, dark) { appearance.scheme(seed, dark) }
     LaunchedEffect(dark) {
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -94,6 +112,7 @@ internal fun ComponentActivity.UsmileTheme(content: @Composable (Appearance, (Ap
                 putString("accent", next.accent.name)
                 putString("style", next.style.name)
                 putString("spec", next.spec.name)
+                putString("custom", next.custom.hexRgb())
             }
         }
     }
