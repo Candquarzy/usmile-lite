@@ -30,7 +30,7 @@ internal val outsideColor = Color(0xff435acb)
 internal val biteColor = Color(0xffc44e28)
 
 @Composable
-fun ModePanel(tuning: Tuning, select: (Mode) -> Unit, open: () -> Unit) {
+internal fun ModePanel(tuning: Tuning, select: (Mode) -> Unit, open: () -> Unit) {
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Label("清洁模式", Modifier.weight(1f))
@@ -45,7 +45,7 @@ fun ModePanel(tuning: Tuning, select: (Mode) -> Unit, open: () -> Unit) {
                 Text("扫动 / 振动  ·  预览值", style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 for (side in Side.entries) {
-                    val p = tuning[side]
+                    val p = tuning[side].power
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(9.dp).background(if (side == Side.Outside) outsideColor else biteColor, CircleShape))
                         Spacer(Modifier.width(6.dp))
@@ -53,7 +53,7 @@ fun ModePanel(tuning: Tuning, select: (Mode) -> Unit, open: () -> Unit) {
                     }
                 }
             }
-            PowerMap(tuning[Side.Outside], tuning[Side.Bite], Modifier.fillMaxWidth(.39f).aspectRatio(1.18f))
+            PowerMap(tuning[Side.Outside].power, tuning[Side.Bite].power, Modifier.fillMaxWidth(.39f).aspectRatio(1.18f))
         }
         FilledTonalButton(onClick = open, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             colors = ButtonDefaults.filledTonalButtonColors(
@@ -73,11 +73,11 @@ private fun ModeChoices(mode: Mode, select: (Mode) -> Unit) {
 }
 
 @Composable
-internal fun PowerMap(outer: Power, bite: Power, modifier: Modifier) {
-    val x by animateFloatAsState(outer.vibration / 100f)
-    val y by animateFloatAsState(outer.sweep / 100f)
-    val u by animateFloatAsState(bite.vibration / 100f)
-    val v by animateFloatAsState(bite.sweep / 100f)
+internal fun PowerMap(outer: DevicePower, bite: DevicePower, modifier: Modifier) {
+    val x by animateFloatAsState(outer.vibration.coerceIn(0f, 14.4f) / 14.4f)
+    val y by animateFloatAsState(outer.sweep.coerceIn(0f, 22f) / 22f)
+    val u by animateFloatAsState(bite.vibration.coerceIn(0f, 14.4f) / 14.4f)
+    val v by animateFloatAsState(bite.sweep.coerceIn(0f, 22f) / 22f)
     val ink = MaterialTheme.colorScheme.primary
     Canvas(modifier.background(ink.copy(.08f), RoundedCornerShape(20.dp)).padding(10.dp)) {
         val w = size.width
@@ -102,21 +102,11 @@ internal fun PowerMap(outer: Power, bite: Power, modifier: Modifier) {
 }
 
 @Composable
-fun TuningEditor(tuning: Tuning, change: (Tuning) -> Unit) {
+internal fun TuningEditor(tuning: Tuning, change: (Tuning) -> Unit) {
     var side by rememberSaveable { mutableStateOf(Side.Bite) }
-    val power = tuning[side]
     ModeChoices(tuning.mode) { change(tuning.copy(mode = it)) }
-    Choices(Side.entries.map { it.label }, side.ordinal) { side = Side.entries[it] }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PowerControl(Modifier.weight(1.5f), "扫动力度", power.sweep, arc = true) {
-            change(tuning.change(side, power.copy(sweep = it)))
-        }
-        PowerControl(Modifier.weight(1f), "振动力度", power.vibration, arc = false) {
-            change(tuning.change(side, power.copy(vibration = it)))
-        }
-    }
-    Text("左右拖动弧线调节扫动，上下拖动竖条调节振动。0–100 为本地预览刻度，不对应实机档位。",
-        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SurfaceChoices(side) { side = it }
+    PowerPicker(tuning[side]) { change(tuning.change(side, it)) }
     Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = { change(tuning.resetMode()) }) { Text("重置本模式两种牙面") }
         Spacer(Modifier.weight(1f))
@@ -152,7 +142,7 @@ internal fun PowerPicker(dials: PowerDials, change: (PowerDials) -> Unit) {
     }
     Text(when {
         dials.maxVibration < 9 -> "当前振动上限为第 ${dials.maxVibration + 1} 档。\n想要更强的振动，请先减小扫动。"
-        dials.sweepLimit < 9 -> "扫动超过第 ${dials.sweepLimit + 1} 档时，振动会自动调低。\n同步前请核对两项数值。"
+        dials.sweepLimit < 9 -> "扫动超过第 ${dials.sweepLimit + 1} 档时，振动会自动调低。\n拖回原位可恢复之前的振动档位。"
         else -> "左右拖动弧线调扫动，上下滑动调振动。\n点加减号可逐档微调。"
     }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -161,14 +151,13 @@ internal fun sliderStep(percent: Int, scale: Int, limit: Int) =
     (percent * scale / 100f).roundToInt().coerceIn(0, limit)
 
 @Composable
-internal fun PowerControl(
+private fun PowerControl(
     modifier: Modifier, label: String, value: Int, arc: Boolean,
-    display: String = value.toString(), maxValue: Int = 100, warningAfter: Int? = null, onChange: (Int) -> Unit,
+    display: String, maxValue: Int, warningAfter: Int, onChange: (Int) -> Unit,
 ) {
-    val scale = if (warningAfter == null) maxValue else Calibration.rows.lastIndex
+    val scale = Calibration.rows.lastIndex
     val fraction = value.toFloat() / scale
     val warning = MaterialTheme.colorScheme.error
-    val offset = if (warningAfter == null) 0 else 1
     val active = MaterialTheme.colorScheme.primary
     val onActive = MaterialTheme.colorScheme.onPrimary
     val track = androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.surfaceContainer, active, .22f)
@@ -177,16 +166,14 @@ internal fun PowerControl(
         horizontalAlignment = Alignment.CenterHorizontally) {
         Label(label)
         Text(display, fontWeight = FontWeight.Bold, color = active, fontSize = 28.sp, lineHeight = 36.sp)
-        if (warningAfter != null) {
-            Text("第 ${value + 1} 档", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text("第 ${value + 1} 档", style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         Canvas(Modifier.fillMaxWidth().height(142.dp).semantics {
             contentDescription = label
-            stateDescription = if (warningAfter == null) display else "第 ${value + 1} 档，数值 $display"
-            progressBarRangeInfo = ProgressBarRangeInfo((value + offset).toFloat(),
-                offset.toFloat()..(maxValue + offset).toFloat(), maxValue - 1)
-            setProgress { latest((it.roundToInt() - offset).coerceIn(0, maxValue)); true }
+            stateDescription = "第 ${value + 1} 档，数值 $display"
+            progressBarRangeInfo = ProgressBarRangeInfo((value + 1).toFloat(),
+                1f..(maxValue + 1).toFloat(), maxValue - 1)
+            setProgress { latest((it.roundToInt() - 1).coerceIn(0, maxValue)); true }
         }.pointerInput(arc, scale, maxValue) {
             val inset = 18.dp.toPx()
             fun update(point: Offset, bounds: IntSize) {
@@ -203,6 +190,11 @@ internal fun PowerControl(
             val inset = 18.dp.toPx()
             val h = size.height
             val w = size.width
+            fun tickColor(index: Int) = when {
+                index > warningAfter -> warning
+                index <= value -> onActive
+                else -> active.copy(.55f)
+            }
             fun handle(p: Offset) {
                 drawCircle(active, 13.dp.toPx(), p)
                 drawCircle(Color.White, 8.dp.toPx(), p)
@@ -216,20 +208,15 @@ internal fun PowerControl(
                         style = Stroke(13.dp.toPx(), cap = StrokeCap.Round))
                 }
                 val degrees = 6f + fraction * 64f
-                if (warningAfter != null && warningAfter < scale) {
+                if (warningAfter < scale) {
                     segment(70f, warning.copy(.35f))
                     segment(6f + (warningAfter + .5f) / scale * 64f, track)
                 } else segment(70f, active.copy(.17f))
                 segment(degrees, active)
-                if (warningAfter != null) for (i in 0..scale) {
+                for (i in 0..scale) {
                     val theta = (6f + i * 64f / scale) * PI.toFloat() / 180
-                    val color = when {
-                        i > warningAfter -> warning
-                        i <= value -> onActive
-                        else -> active.copy(.55f)
-                    }
                     for (sign in listOf(-1, 1)) {
-                        drawCircle(color, 2.dp.toPx(), origin + Offset(sign * r * sin(theta), -r * cos(theta)))
+                        drawCircle(tickColor(i), 2.dp.toPx(), origin + Offset(sign * r * sin(theta), -r * cos(theta)))
                     }
                 }
                 val angle = degrees * PI.toFloat() / 180
@@ -250,22 +237,19 @@ internal fun PowerControl(
                 }
                 drawLine(track, bottom, point(maxValue), 16.dp.toPx(), StrokeCap.Round)
                 drawLine(active, bottom, thumb, 16.dp.toPx(), StrokeCap.Round)
-                if (warningAfter != null) for (i in 0..scale) {
-                    val color = when {
-                        i > maxValue -> warning
-                        i <= value -> onActive
-                        else -> active.copy(.55f)
-                    }
-                    drawCircle(color, 2.dp.toPx(), point(i))
+                for (i in 0..scale) {
+                    drawCircle(tickColor(i), 2.dp.toPx(), point(i))
                 }
                 handle(thumb)
             }
         }
         Row {
             TextButton(onClick = { onChange(value - 1) }, enabled = value > 0,
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "减小$label" }, contentPadding = PaddingValues(0.dp)) { Text("−", fontSize = 24.sp) }
+                modifier = Modifier.size(48.dp).semantics { contentDescription = "减小$label" },
+                contentPadding = PaddingValues(0.dp)) { Text("−", fontSize = 24.sp) }
             TextButton(onClick = { onChange(value + 1) }, enabled = value < maxValue,
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "增大$label" }, contentPadding = PaddingValues(0.dp)) { Text("+", fontSize = 24.sp) }
+                modifier = Modifier.size(48.dp).semantics { contentDescription = "增大$label" },
+                contentPadding = PaddingValues(0.dp)) { Text("+", fontSize = 24.sp) }
         }
     }
 }

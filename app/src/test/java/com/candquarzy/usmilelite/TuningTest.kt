@@ -4,25 +4,34 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TuningTest {
+    @Test fun previewRestoresPreferredPositionWithoutImportingOldPercentageValues() {
+        val preview = Tuning().change(Side.Bite, PowerDials(9, 9))
+        val restored = Tuning.decode(preview.encode())[Side.Bite]
+        assertEquals(96, restored.power.level)
+        assertEquals(60, restored.sweep(5).power.level)
+        assertEquals(Tuning(), Tuning.decode(intArrayOf(0, 100, 55, 40, 73, 20, 90, 0, 20, 0, 0, 0, 0)))
+        assertEquals(Tuning(), Tuning.decode(intArrayOf()))
+    }
+
     @Test fun allSixProfilesHaveIndependentSweepAndVibration() {
         var tuning = Tuning()
         for (mode in Mode.entries) for (side in Side.entries) {
             val n = mode.ordinal * 2 + side.ordinal
-            tuning = tuning.copy(mode = mode).change(side, Power(n, 100 - n))
+            tuning = tuning.copy(mode = mode).change(side, PowerDials(n, 9 - n))
         }
         val restored = Tuning.decode(tuning.encode())
         assertEquals(tuning, restored)
         for (mode in Mode.entries) for (side in Side.entries) {
             val n = mode.ordinal * 2 + side.ordinal
-            assertEquals(Power(n, 100 - n), restored.copy(mode = mode)[side])
+            assertEquals(PowerDials(n, 9 - n), restored.copy(mode = mode)[side])
         }
     }
 
     @Test fun resetIsLimitedToTheSelectedMode() {
         val initial = Tuning()
-        val strong = initial.copy(mode = Mode.Strong).change(Side.Bite, Power(4, 5))
+        val strong = initial.copy(mode = Mode.Strong).change(Side.Bite, PowerDials(4, 5))
         val daily = strong.copy(mode = Mode.Daily)
-            .change(Side.Outside, Power(0, 0)).change(Side.Bite, Power(100, 100))
+            .change(Side.Outside, PowerDials(0, 0)).change(Side.Bite, PowerDials(9, 9))
         assertEquals(strong.copy(mode = Mode.Daily), daily.resetMode())
     }
 

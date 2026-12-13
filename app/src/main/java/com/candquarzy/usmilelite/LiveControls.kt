@@ -12,10 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-// Graph coordinates only. The preview percentages are never encoded as device settings.
-internal fun DevicePower.plot() = Power((sweep / 22f * 100).toInt().coerceIn(0, 100),
-    (vibration / 14.4f * 100).toInt().coerceIn(0, 100))
-
 @Composable
 fun LiveControls(
     actual: BrushSettings, busy: Boolean, connection: BrushConnection,
@@ -47,7 +43,7 @@ fun LiveControls(
                         }
                     }
                 }
-                PowerMap(tuning.outside.plot(), tuning.bite.plot(), Modifier.fillMaxWidth(.36f).aspectRatio(1.18f))
+                PowerMap(tuning.outside, tuning.bite, Modifier.fillMaxWidth(.36f).aspectRatio(1.18f))
             }
             FilledTonalButton(onClick = onTune, enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),

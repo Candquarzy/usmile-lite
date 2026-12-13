@@ -33,7 +33,11 @@ internal object Calibration {
 
 // Keep the user's vibration position while crossing a shorter row. Moving back
 // restores the requested position unless the user explicitly changed vibration.
-internal data class PowerDials(val sweepIndex: Int, private val preferredVibration: Int) {
+internal data class PowerDials(val sweepIndex: Int, val preferredVibration: Int) {
+    init {
+        require(sweepIndex in Calibration.rows.indices && preferredVibration in 0..9)
+    }
+
     val maxVibration = Calibration.rows[sweepIndex].lastIndex
     val vibrationIndex = preferredVibration.coerceAtMost(maxVibration)
     val power = Calibration.rows[sweepIndex][vibrationIndex]

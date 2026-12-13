@@ -1,6 +1,5 @@
 package com.candquarzy.usmilelite
 
-// Values are normalized UI examples, never sent to a Bluetooth characteristic.
 enum class Mode(val label: String) {
     Gentle("呵护"), Daily("日常"), Strong("强效")
 }
@@ -9,29 +8,24 @@ enum class Side(val label: String) {
     Outside("内外齿面"), Bite("咬合面")
 }
 
-data class Power(val sweep: Int, val vibration: Int) {
-    init {
-        require(sweep in 0..100 && vibration in 0..100)
-    }
-}
-
+// Local preview positions, kept separate from the connected brush.
 private val examples = listOf(
-    Power(26, 22), Power(31, 38),
-    Power(57, 48), Power(47, 73),
-    Power(74, 72), Power(65, 86),
+    PowerDials(2, 2), PowerDials(2, 3),
+    PowerDials(5, 4), PowerDials(4, 6),
+    PowerDials(7, 5), PowerDials(6, 7),
 )
 
 private fun index(mode: Mode, side: Side) = mode.ordinal * Side.entries.size + side.ordinal
 
-data class Tuning(
+internal data class Tuning(
     val mode: Mode = Mode.Daily,
-    private val powers: List<Power> = examples,
+    private val powers: List<PowerDials> = examples,
 ) {
     init { require(powers.size == Mode.entries.size * Side.entries.size) }
 
     operator fun get(side: Side) = powers[index(mode, side)]
 
-    fun change(side: Side, value: Power) = copy(
+    fun change(side: Side, value: PowerDials) = copy(
         powers = powers.toMutableList().apply { set(index(mode, side), value) },
     )
 
@@ -39,13 +33,16 @@ data class Tuning(
         result.change(side, examples[index(mode, side)])
     }
 
-    fun encode() = intArrayOf(mode.ordinal, *powers.flatMap { listOf(it.sweep, it.vibration) }.toIntArray())
+    fun encode() = intArrayOf(mode.ordinal, *powers.flatMap { listOf(it.sweepIndex, it.preferredVibration) }.toIntArray())
 
     companion object {
-        fun decode(data: IntArray) = Tuning(
-            Mode.entries[data.first()],
-            data.drop(1).chunked(2).map { Power(it[0], it[1]) },
-        )
+        fun decode(data: IntArray): Tuning {
+            // A restored task might still contain the old percentage-based preview.
+            if (data.size != 1 + 2 * examples.size || data.first() !in Mode.entries.indices ||
+                data.drop(1).any { it !in 0..9 }
+            ) return Tuning()
+            return Tuning(Mode.entries[data.first()], data.drop(1).chunked(2).map { PowerDials(it[0], it[1]) })
+        }
     }
 }
 
